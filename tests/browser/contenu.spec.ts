@@ -7,7 +7,7 @@ const booted = (page: Page) => {
 
 // Le dépôt est privé : le contenu est servi à côté de la page, et nulle part ailleurs.
 test("should load the content from a relative URL next to the page", async ({ page }) => {
-  const asked: string[] = [];
+  const asked: Array<string> = [];
 
   page.on("request", (request) => {
     if (request.url().endsWith("/content.json")) {

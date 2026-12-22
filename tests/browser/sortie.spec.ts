@@ -164,7 +164,7 @@ test("should keep the column from one stack row to the next on arrow down", asyn
       boxOf = (cell: HTMLElement) => {
         return boxes.get(cell) ?? cell.getBoundingClientRect();
       },
-      wrong: string[] = [],
+      wrong: Array<string> = [],
       // La dernière ligne n'a rien en dessous : la flèche bas n'y promet rien.
       departures = cells.filter((cell) => {
         return cells.some((other) => {

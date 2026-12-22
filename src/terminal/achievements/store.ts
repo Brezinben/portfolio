@@ -11,7 +11,7 @@ import { ACHIEVEMENTS_KEY } from "../settings.ts";
 
 export const readMarks = () => {
   try {
-    // SAFETY: le stockage est une entrée extérieure. Rien n'est affirmé de sa forme : un
+    // Le stockage est une entrée extérieure. Rien n'est affirmé de sa forme : un
     // tableau d'autre chose devient un tableau de chaînes, que le filtre du catalogue vide.
     const saved: unknown = JSON.parse(globalThis.localStorage.getItem(ACHIEVEMENTS_KEY) ?? "[]");
 
@@ -22,7 +22,7 @@ export const readMarks = () => {
   }
 };
 
-export const writeMarks = (marks: string[]) => {
+export const writeMarks = (marks: Array<string>) => {
   try {
     globalThis.localStorage.setItem(ACHIEVEMENTS_KEY, JSON.stringify(marks));
   } catch {

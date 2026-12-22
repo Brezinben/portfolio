@@ -19,9 +19,7 @@ const boot = async (page: Page) => {
   },
   saved = (page: Page) => {
     return page.evaluate(() => {
-      // SAFETY: la page vient d'écrire ce tableau elle-même. Un JSON illisible ferait tomber
-      // le test ici, ce qui est le bon endroit.
-      const marks = JSON.parse(localStorage.getItem("bd-term-achievements") ?? "[]") as string[];
+      const marks: unknown = JSON.parse(localStorage.getItem("bd-term-achievements") ?? "[]");
 
       return marks;
     });
@@ -74,7 +72,7 @@ test("should complete towards the first hit on tab", async ({ page }) => {
   await expect(field(page)).toHaveValue("stack");
 });
 
-const OPENS: [string, string][] = [
+const OPENS: Array<[string, string]> = [
   ["whoami", "IA Engineer"],
   ["parcours", "2026"],
   ["cursus", "certification"],

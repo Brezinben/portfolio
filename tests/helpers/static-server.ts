@@ -33,17 +33,14 @@ const ROOT = resolve(
     return table[key];
   },
   resolveTarget = (rawUrl: string) => {
-    let pathname = "";
-
     try {
-      pathname = decodeURIComponent(new URL(rawUrl, "http://127.0.0.1").pathname);
+      const pathname = decodeURIComponent(new URL(rawUrl, "http://127.0.0.1").pathname),
+        target = resolve(join(ROOT, pathname === "/" ? "/index.html" : pathname));
+
+      return target === ROOT || target.startsWith(ROOT + sep) ? target : undefined;
     } catch {
       return undefined;
     }
-
-    const target = resolve(join(ROOT, pathname === "/" ? "/index.html" : pathname));
-
-    return target === ROOT || target.startsWith(ROOT + sep) ? target : undefined;
   },
   notFound = (response: ServerResponse) => {
     if (!response.headersSent) {
@@ -103,15 +100,11 @@ const ROOT = resolve(
     status: number;
     target: string;
   }) => {
-    let info = undefined;
+    const info = await stat(target).catch(() => {
+      return undefined;
+    });
 
-    try {
-      info = await stat(target);
-    } catch {
-      return false;
-    }
-
-    if (!info.isFile()) {
+    if (!info?.isFile()) {
       return false;
     }
 

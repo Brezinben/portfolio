@@ -20,6 +20,6 @@
     "types": ["node", "dom-chromium-ai"],
     "verbatimModuleSyntax": true
   },
-  "exclude": ["node_modules", "dist*", ".versions", "src/vendor", "tools/oxlint/anti-slop"],
+  "exclude": ["node_modules", "dist*", ".versions", "src/vendor"],
   "include": ["src/**/*.ts", "tests/**/*.ts", "tools/**/*.ts", ".config/playwright.config.ts"]
 }

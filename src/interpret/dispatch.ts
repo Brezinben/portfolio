@@ -29,8 +29,8 @@ interface Call {
   argument: string;
   command: string;
   context: Context;
-  out: (lines: Line[], effects?: Effect[]) => Outcome;
-  parts: string[];
+  out: (lines: Array<Line>, effects?: Array<Effect>) => Outcome;
+  parts: Array<string>;
   rest: string;
   sections: Context["sections"];
 }
@@ -304,7 +304,7 @@ export const interpret = (raw: string, context: Context): Outcome => {
 
   const echo = echoed(input),
     marked = track("commande", { cmd: command }),
-    out = (lines: Line[], effects: Effect[] = []): Outcome => {
+    out = (lines: Array<Line>, effects: Array<Effect> = []): Outcome => {
       return {
         effects: [marked, ...effects],
         lines: [echo, ...lines],

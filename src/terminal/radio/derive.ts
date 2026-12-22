@@ -32,18 +32,18 @@ export interface Meter {
 
 export interface Scale {
   name: string;
-  steps: readonly number[];
+  steps: ReadonlyArray<number>;
 }
 
 export interface Params {
   chords: string;
-  melody: readonly (Note | undefined)[];
+  melody: ReadonlyArray<Note | undefined>;
   meter: Meter;
-  prog: readonly number[];
+  prog: ReadonlyArray<number>;
   root: number;
   scale: Scale;
   seed: number;
-  silhouette: readonly number[];
+  silhouette: ReadonlyArray<number>;
   swing: boolean;
   swingSec: number;
   tempo: number;
@@ -55,7 +55,7 @@ export interface Params {
 // Cinq gammes, toutes lumineuses sauf une. Le mineur naturel et le phrygien sont sortis du
 // tirage : ils tiraient chaque seed vers le mélancolique, ce qui est l'inverse de la
 // commande. Le dorien reste comme seule teinte douce-amère.
-const SCALES: readonly [Scale, ...Scale[]] = [
+const SCALES: readonly [Scale, ...Array<Scale>] = [
   { name: "majeur", steps: [0, 2, 4, 5, 7, 9, 11] },
   { name: "pentatonique majeure", steps: [0, 2, 4, 7, 9] },
   { name: "lydien", steps: [0, 2, 4, 6, 7, 9, 11] },
@@ -65,7 +65,7 @@ const SCALES: readonly [Scale, ...Scale[]] = [
 
 // Les six timbres tirables pour la mélodie. La basse et la nappe n'y sont pas : ce sont
 // les voix d'accompagnement, elles ne doivent pas se retrouver à jouer le thème.
-const TIMBRES: readonly [Voice, ...Voice[]] = [
+const TIMBRES: readonly [Voice, ...Array<Voice>] = [
   { attack: 0.012, decay: 1.2, gain: 0.5, name: "sinus doux", wave: "sine" },
   { attack: 0.01, decay: 1, gain: 0.44, name: "triangle", wave: "triangle" },
   { attack: 0.008, decay: 0.7, gain: 0.14, name: "carré doux", wave: "square" },
@@ -76,7 +76,7 @@ const TIMBRES: readonly [Voice, ...Voice[]] = [
 
 // Quatre mesures d'accords, en degrés de la gamme. C'est là que se joue le caractère
 // enjoué, bien plus que dans la gamme : ces marches résolvent.
-const PROGS: readonly [readonly number[], ...(readonly number[])[]] = [
+const PROGS: readonly [ReadonlyArray<number>, ...Array<ReadonlyArray<number>>] = [
   [0, 4, 5, 3],
   [0, 5, 3, 4],
   [0, 3, 4, 0],
@@ -86,7 +86,7 @@ const PROGS: readonly [readonly number[], ...(readonly number[])[]] = [
 
 // La mesure n'est pas un ornement affiché : elle donne le nombre de croches par mesure,
 // donc la longueur du motif de mélodie et le retour de la nappe.
-const METERS: readonly [Meter, ...Meter[]] = [
+const METERS: readonly [Meter, ...Array<Meter>] = [
   { label: "4/4", steps: 8 },
   { label: "3/4", steps: 6 },
   { label: "6/8", steps: 6 },
@@ -141,7 +141,7 @@ export const rng = (seed: number) => {
 
 // Un tirage dans une liste fermée. L'index tombe toujours dans les bornes, mais le type
 // d'entrée non vide est ce qui le prouve au compilateur.
-const pick = <T>(list: readonly [T, ...T[]], roll: number) => {
+const pick = <T>(list: readonly [T, ...Array<T>], roll: number) => {
   return list[Math.floor(roll * list.length)] ?? list[0];
 };
 
@@ -167,7 +167,7 @@ export const newSeed = () => {
 
 // Le chiffrage est calculé, pas écrit : la tierce réelle de l'accord décide de la casse. Le
 // volet annonce donc les accords qu'il joue, y compris quand la gamme change leur qualité.
-const romanNumerals = (scale: Scale, prog: readonly number[]) => {
+const romanNumerals = (scale: Scale, prog: ReadonlyArray<number>) => {
   return prog
     .map((step) => {
       const third = degreeToMidi(scale, 0, step + 2) - degreeToMidi(scale, 0, step),
@@ -194,7 +194,7 @@ export const derive = (seed: number): Params => {
     root = ROOT_FLOOR + Math.floor(roll() * ROOT_SPAN),
     prog = pick(PROGS, roll()),
     swing = roll() < 0.5,
-    melody: (Note | undefined)[] = Array.from({ length: meter.steps }, (_unused, index) => {
+    melody: Array<Note | undefined> = Array.from({ length: meter.steps }, (_unused, index) => {
       const strong = index % 2 === 0;
 
       if (roll() < (strong ? REST_STRONG : REST_WEAK)) {

@@ -29,7 +29,7 @@ export interface GlobalEntry {
 
 // L'ordre des groupes est l'ordre d'affichage, et il départage aussi deux entrées de même
 // rang : le tri est stable.
-export const GLOBAL_GROUPS: { kind: GlobalKind; label: string; tag: string }[] = [
+export const GLOBAL_GROUPS: Array<{ kind: GlobalKind; label: string; tag: string }> = [
   { kind: "section", label: "sections", tag: "section" },
   { kind: "mission", label: "missions", tag: "mission" },
   { kind: "stack", label: "stack", tag: "techno" },
@@ -56,13 +56,13 @@ const NEEDS_ARGUMENT = new Set([
 // Ce que la coquille apprend à la recherche globale. « Entry » est le contrat que
 // « context » déclare déjà : le redéclarer ici ferait un troisième contrat.
 export interface GlobalSource {
-  details: (Entry & { sub?: string })[];
+  details: Array<Entry & { sub?: string }>;
   // L'état d'une mission, tel que le volet gauche l'affiche. Les fiches ne le portent pas.
-  missions: { id: string; state?: string }[];
+  missions: Array<{ id: string; state?: string }>;
   model: boolean;
-  sections: (Entry & { sub?: string })[];
+  sections: Array<Entry & { sub?: string }>;
   techNotes: Record<string, { note?: string; where?: string }>;
-  themes: { id: string; label: string }[];
+  themes: Array<{ id: string; label: string }>;
 }
 
 const entry = (partial: Omit<GlobalEntry, "needsArgument" | "tech"> & Partial<GlobalEntry>) => {
@@ -74,7 +74,7 @@ const open = (id: string) => {
   return `bd ${id}`;
 };
 
-export const globalIndex = (source: GlobalSource): GlobalEntry[] => {
+export const globalIndex = (source: GlobalSource): Array<GlobalEntry> => {
   const { details, missions, model, sections, techNotes, themes } = source,
     stateOf = (id: string) => {
       return (
@@ -183,7 +183,11 @@ const rank = (query: string, item: GlobalEntry): number => {
 // C'est la meilleure trouvaille d'un genre qui place le genre, jamais un ordre déclaré. Un
 // ordre figé aurait enterré une trouvaille exacte : « theme » nomme une commande, et les
 // huit thèmes ne la portent que dans leurs mots-clés.
-export const rankHits = (raw: string, index: GlobalEntry[], limit: number): GlobalEntry[] => {
+export const rankHits = (
+  raw: string,
+  index: Array<GlobalEntry>,
+  limit: number,
+): Array<GlobalEntry> => {
   const query = fold(globalQuery(raw));
 
   if (query === "") {
@@ -223,7 +227,7 @@ export const rankHits = (raw: string, index: GlobalEntry[], limit: number): Glob
 //
 // Une saisie bordée d'espaces n'en produit aucune : le calque peint la saisie telle quelle,
 // donc la suite tomberait une colonne trop loin.
-export const ghostFor = (raw: string, hits: GlobalEntry[]): string => {
+export const ghostFor = (raw: string, hits: Array<GlobalEntry>): string => {
   const query = globalQuery(raw),
     [first] = hits;
 

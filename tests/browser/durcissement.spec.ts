@@ -8,9 +8,9 @@ import type { Page } from "@playwright/test";
 // normal : ce sont les valeurs qui sont hostiles, et c'est tout le sujet.
 interface ContenuServi {
   feedback?: Record<string, string>;
-  jokes?: string[];
+  jokes?: Array<string>;
   profile?: { email: string };
-  sections?: unknown[];
+  sections?: Array<unknown>;
   share?: unknown;
 }
 
@@ -54,7 +54,7 @@ const SCRIPT = ["java", "script:"].join(""),
 // Un ton venu du contenu est interpolé dans un attribut style. Sans liste blanche, il
 // ferme la déclaration et fait sortir une requête vers un serveur tiers.
 test("should send no request out when the content carries a hostile tone", async ({ page }) => {
-  const leaked: string[] = [];
+  const leaked: Array<string> = [];
 
   page.on("request", (request) => {
     if (request.url().includes("evil.example")) {
@@ -87,7 +87,7 @@ test("should never open a share target that carries a script URL", async ({ page
 
 // Une séquence pourcent invalide ne doit pas tuer la commande.
 test("should raise no exception on a badly encoded URL", async ({ page }) => {
-  const errors: string[] = [];
+  const errors: Array<string> = [];
 
   page.on("pageerror", (error) => {
     return errors.push(error.message);
