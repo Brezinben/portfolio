@@ -153,7 +153,8 @@ const runEffect = <K extends keyof EffectByType>(
   type: K,
   effect: EffectByType[K],
 ) => {
-  // La clé vient de l'union fermée Effect, jamais d'une saisie. nosemgrep: unsafe-dynamic-method
+  // La clé vient de l'union fermée Effect, jamais d'une saisie.
+  // nosemgrep: unsafe-dynamic-method
   run[type](effect);
 };
 
