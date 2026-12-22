@@ -55,7 +55,7 @@ a rule, edit its config:
 - Hooks (git, Claude Code, CI): `.config/hk.pkl`. The commit subject and branch name rules live there.
 - Lint: oxlint, config in `oxlint.config.ts`, on top of `@cloudflare/oxlint-config`. The preset's `overrides` win over
   our `rules`: to change a rule the preset sets in an override, use an override. Local rules: `tools/oxlint/portfolio/`.
-  To narrow a type, write a type guard: a type assertion fails the lint, even with a comment.
+  To narrow a type, write a type guard: an unsafe type assertion fails the lint, even with a comment.
   Test honesty rules: `@interfere/landmines`.
 - Format: oxfmt, config in `.oxfmtrc.json`.
 - Dead code and import cycles: rev-dep, config in `.rev-dep.config.jsonc`.

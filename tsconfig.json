@@ -21,5 +21,11 @@
     "verbatimModuleSyntax": true
   },
   "exclude": ["node_modules", "dist*", ".versions", "src/vendor"],
-  "include": ["src/**/*.ts", "tests/**/*.ts", "tools/**/*.ts", ".config/playwright.config.ts"]
+  "include": [
+    "src/**/*.ts",
+    "tests/**/*.ts",
+    "tools/**/*.ts",
+    ".config/playwright.config.ts",
+    "oxlint.config.ts"
+  ]
 }

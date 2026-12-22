@@ -108,7 +108,7 @@ export default defineConfig({
     "no-implicit-coercion": ["error", { boolean: false }],
     // Un tiret bas en tête marque un paramètre ou une variable gardés exprès.
     "no-unused-vars": ["error", { varsIgnorePattern: "^_", argsIgnorePattern: "^_" }],
-    // Import/no-duplicates couvre ce cas, et accepte un « import type » à part du même module.
+    // « import/no-duplicates » couvre ce cas, et accepte un « import type » à part du même module.
     "no-duplicate-imports": "off",
     "import/no-webpack-loader-syntax": "error",
     // Un index qui réexporte un dossier cache où vit le code.
@@ -170,7 +170,7 @@ export default defineConfig({
     "sort-vars": "off",
     // Elle contredit consistent-return et init-declarations, qui exigent un « undefined » explicite.
     "unicorn/no-useless-undefined": "off",
-    // Max-statements et complexity bornent déjà la taille d'une fonction.
+    // « max-statements » et complexity bornent déjà la taille d'une fonction.
     "max-lines-per-function": "off",
     // Le découpage en fichiers suit les contextes de CONTEXT-MAP.md, pas un compte de lignes.
     "max-lines": "off",
@@ -181,20 +181,14 @@ export default defineConfig({
     // Un rappel async qui rend une promesse sous condition l'attend : sinon require-await et
     // await-thenable se contredisent sur Promise.all.
     "typescript/return-await": ["error", "always"],
-    // ParseFloat lit les longueurs CSS (« 12px ») : Number y rend NaN.
+    // « parseFloat » lit les longueurs CSS (« 12px ») : Number y rend NaN.
     "unicorn/prefer-number-coercion": "off",
     // Un Element hors HTML et un Locator de Playwright n'ont pas de dataset.
     "unicorn/prefer-dom-node-dataset": "off",
     // Un tableau de cas lu par it.each cache le scénario que chaque test raconte.
     "jest/prefer-each": "off",
-    // Bun test n'a pas besoin d'un hook pour préparer l'état au niveau du module.
+    // « bun test » n'a pas besoin d'un hook pour préparer l'état au niveau du module.
     "jest/require-hook": "off",
-    // Les tests vivent sous tests/, et Playwright nomme ses fichiers *.spec.ts.
-    "landmines-structure/test-file-names": "off",
-    "landmines-structure/colocated-tests": "off",
-    // Elle ne prend pas de liste d'exceptions, et refuse les bouchons légitimes des tests :
-    // localStorage, document.hidden, navigator.clipboard et route.fulfill de Playwright.
-    "landmines-testing/no-test-doubles": "off",
     // Landmines ne voit pas la pause fixe de Playwright.
     "no-restricted-properties": [
       "error",
