@@ -7,7 +7,7 @@ import { relative } from "node:path";
 const OUTPUT = fileURLToPath(
     new URL(`../../${process.env.PORTFOLIO_DIST ?? "dist.test"}/`, import.meta.url),
   ),
-  walk = async (directory: string): Promise<string[]> => {
+  walk = async (directory: string): Promise<Array<string>> => {
     const entries = await readdir(directory, { withFileTypes: true }),
       found = await Promise.all(
         entries.map(async (entry) => {
@@ -20,7 +20,7 @@ const OUTPUT = fileURLToPath(
     return found.flat();
   },
   // Un dossier vide n'apparaît pas dans walk(), qui ne rend que des fichiers.
-  emptyDirs = async (directory: string): Promise<string[]> => {
+  emptyDirs = async (directory: string): Promise<Array<string>> => {
     const entries = await readdir(directory, { withFileTypes: true }),
       found = await Promise.all(
         entries

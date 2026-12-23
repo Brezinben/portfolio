@@ -2,7 +2,7 @@
   "configVersion": "2.2",
   "$schema": "https://github.com/jayu/rev-dep/blob/master/config-schema/2.2.schema.json?raw=true",
   "failOnEmptyWorkspace": true,
-  "ignoreFiles": [".claude/**", "dist*/**", "src/vendor/**", "tools/oxlint/anti-slop/**"],
+  "ignoreFiles": [".claude/**", "dist*/**", "src/vendor/**"],
   "nodeModulesResolution": {
     "resolutionType": "entry-package",
     "includeDevDepsFromRoot": false,
@@ -11,7 +11,14 @@
     {
       "path": ".",
       "prodEntryPoints": ["src/app.ts", "src/404.ts"],
-      "devEntryPoints": ["tests/**", "tools/*.ts", ".config/*.config.ts", "**/*.d.ts"],
+      "devEntryPoints": [
+        "tests/**",
+        "tools/*.ts",
+        "tools/oxlint/*/index.ts",
+        "*.config.ts",
+        ".config/*.config.ts",
+        "**/*.d.ts",
+      ],
       "moduleBoundaries": [
         {
           "name": "interpreteur",
@@ -36,8 +43,8 @@
           "npm-check-updates",
           "oxfmt",
           "oxlint",
-          "oxlint-tsgolint",
           "rev-dep",
+          "tsrs",
           "typescript",
         ],
       },

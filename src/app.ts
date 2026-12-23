@@ -78,7 +78,7 @@ interface Step {
 // Un domaine de la stack et ses briques.
 interface Brick {
   id: string;
-  kids: string[];
+  kids: Array<string>;
   label: string;
   note?: string;
 }
@@ -93,7 +93,7 @@ interface TechNote {
 
 // Le partage, tel que content.json le décrit.
 interface Share {
-  targets?: { id: string; kind: string; label: string; url: string }[];
+  targets?: Array<{ id: string; kind: string; label: string; url: string }>;
   text?: string;
   title?: string;
   url?: string;
@@ -112,28 +112,51 @@ interface GoatCounter {
 }
 
 declare global {
-  // oxlint-disable-next-line no-var, vars-on-top
   var goatcounter: GoatCounter | undefined;
 }
 
-// Le contenu tel que le réseau le rend. Chaque champ peut manquer : « applyContent » pose
-// un repli pour chacun, sauf « sections », sans lequel le chargement échoue.
+// Le contenu tel que le réseau le rend. « applyContent » pose un repli pour chaque champ
+// absent, sauf « sections », sans lequel le chargement échoue.
 interface RawContent {
-  details?: RawSection[];
+  details?: Array<RawSection>;
   feedback?: Record<string, string>;
-  jokes?: string[];
-  missions?: Record<string, string>[];
+  jokes?: Array<string>;
+  missions?: Array<Record<string, string>>;
   profile?: { email?: string };
-  sections?: RawSection[];
+  sections: Array<RawSection>;
   share?: Share;
-  stack?: Brick[];
+  stack?: Array<Brick>;
   techNotes?: Record<string, TechNote>;
-  cursus?: Step[];
-  timeline?: Step[];
+  cursus?: Array<Step>;
+  timeline?: Array<Step>;
 }
 
+// Seules les sections se vérifient : sans elles, la page n'a rien à montrer.
+const isRawContent = (value: unknown): value is RawContent => {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    "sections" in value &&
+    Array.isArray(value.sections) &&
+    value.sections.length > 0
+  );
+};
+
+type EffectByType = { [K in Effect["type"]]: Extract<Effect, { type: K }> };
+
 // Un gestionnaire par genre d'effet : la clé et l'effet reçu vont ensemble.
-type EffectRun = { [K in Effect["type"]]: (effect: Extract<Effect, { type: K }>) => void };
+type EffectRun = { [K in keyof EffectByType]: (effect: EffectByType[K]) => void };
+
+// Le paramètre K relie la clé à l'effet : sans lui, TypeScript perd ce lien sur une union.
+const runEffect = <K extends keyof EffectByType>(
+  run: EffectRun,
+  type: K,
+  effect: EffectByType[K],
+) => {
+  // La clé vient de l'union fermée Effect, jamais d'une saisie.
+  // nosemgrep: unsafe-dynamic-method
+  run[type](effect);
+};
 
 // Ce que la page tient en mémoire. Les minuteurs en font partie : les déclarer les rend
 // visibles. « RadioState » vient de la tranche qui l'emploie, pour ne pas dériver.
@@ -159,15 +182,15 @@ interface State
   commandResult: Section | undefined;
   bootTick: number;
   dataErr: boolean;
-  details: Section[];
+  details: Array<Section>;
   errDetail: string;
   input: string;
-  journal: Line[];
+  journal: Array<Line>;
   jokeIndex: number;
-  jokes: string[];
+  jokes: Array<string>;
   journalOverflows: boolean;
   logH: number;
-  missions: Mission[];
+  missions: Array<Mission>;
   more: { journal: boolean };
   modelState: string;
   online: boolean;
@@ -183,16 +206,16 @@ interface State
   running: boolean;
   section: string;
   wantResult: boolean;
-  sections: Section[];
-  seen: string[];
+  sections: Array<Section>;
+  seen: Array<string>;
   share: Share;
-  shareTargets: string[];
-  stack: Brick[];
+  shareTargets: Array<string>;
+  stack: Array<Brick>;
   tech: string;
   techNotes: Record<string, TechNote>;
   techTimer: Delay | undefined;
-  cursus: Step[];
-  timeline: Step[];
+  cursus: Array<Step>;
+  timeline: Array<Step>;
   timelineAt: number;
   typed: string;
 }
@@ -233,7 +256,6 @@ const withMagics = <T>(
 document.addEventListener("alpine:init", () => {
   // Les propriétés sont triées. Les méthodes suivent un ordre de lecture : chargement,
   // navigation, commandes. Un tri alphabétique disperserait chaque sujet.
-  // oxlint-disable-next-line sort-keys
   Alpine.data("terminal", () => {
     // oxlint-disable-next-line sort-keys
     const component = withMagics({
@@ -414,7 +436,7 @@ document.addEventListener("alpine:init", () => {
       // Une grille à flèches n'a qu'un arrêt de tabulation : la brique suivie, sinon la
       // première.
       get techStop() {
-        const names: string[] = this.stack.flatMap((root: Brick) => {
+        const names: Array<string> = this.stack.flatMap((root: Brick) => {
           return root.kids;
         });
 
@@ -467,7 +489,7 @@ document.addEventListener("alpine:init", () => {
       // Une mission porte le nom de son employeur dans « via » : elle se range sous lui,
       // dans le groupe qu'il ouvre. Une entrée seule forme un groupe d'une entrée.
       timelineGroups() {
-        const groups: { key: string; steps: Step[] }[] = [];
+        const groups: Array<{ key: string; steps: Array<Step> }> = [];
 
         for (const step of this.frise(this.current.id)) {
           const key = step.via ?? step.org,
@@ -484,7 +506,7 @@ document.addEventListener("alpine:init", () => {
       },
 
       // Une méthode, pas un accesseur : la section pesée n'est pas toujours la section ouverte.
-      frise(id: string): Step[] {
+      frise(id: string): Array<Step> {
         return id === "cursus" ? this.cursus : this.timeline;
       },
 
@@ -823,13 +845,13 @@ document.addEventListener("alpine:init", () => {
       get globalGroups() {
         // L'annotation casse la circularité : sans elle, TypeScript déduit l'accesseur depuis
         // le littéral qui le contient, et rend « any ».
-        const found: GlobalEntry[] = this.globalHits,
-          groups: {
+        const found: Array<GlobalEntry> = this.globalHits,
+          groups: Array<{
             kind: string;
             label: string;
-            rows: { at: number; hit: GlobalEntry }[];
+            rows: Array<{ at: number; hit: GlobalEntry }>;
             tag: string;
-          }[] = [];
+          }> = [];
 
         found.forEach((hit, at) => {
           const open = groups.at(-1);
@@ -963,7 +985,7 @@ document.addEventListener("alpine:init", () => {
         });
       },
 
-      get all(): Section[] {
+      get all(): Array<Section> {
         return [...this.sections, ...this.details];
       },
 
@@ -1026,7 +1048,7 @@ document.addEventListener("alpine:init", () => {
 
       // La réponse prend la place de la section dans le résultat. La frappe en cours
       // s'arrête : sans cela, le minuteur de « play » réécrirait la commande affichée.
-      showResult(raw: string, lines: ContentLine[]) {
+      showResult(raw: string, lines: Array<ContentLine>) {
         clearInterval(this.typer);
         clearTimeout(this.latency);
         this.typed = raw;
@@ -1194,7 +1216,7 @@ document.addEventListener("alpine:init", () => {
 
       // La coquille applique ce que l'interpréteur décrit. Les effets des tickets à
       // venir sont ignorés ici plutôt que simulés.
-      apply(effects: Effect[]) {
+      apply(effects: Array<Effect>) {
         // Trouver un easter egg vaut une célébration, mais plusieurs disent déjà une
         // expression : le but ne se joue que si rien d'autre ne bouge la mascotte, sinon il
         // s'écraserait aussitôt. Il se joue après la boucle, pour ne pas dépendre de l'ordre des effets.
@@ -1309,9 +1331,7 @@ document.addEventListener("alpine:init", () => {
         } satisfies EffectRun;
 
         for (const effect of effects) {
-          // SAFETY: « effect.type » désigne la clé de « run », dont le gestionnaire attend ce
-          // genre d'effet. TypeScript ne relie pas les deux côtés de l'accès indexé.
-          (run[effect.type] as (value: Effect) => void)(effect);
+          runEffect(run, effect.type, effect);
         }
 
         if (found && !moved && !listed) {
@@ -1341,16 +1361,16 @@ document.addEventListener("alpine:init", () => {
           throw new Error(`HTTP ${response.status}`);
         }
 
-        // SAFETY: applyContent valide la forme du contenu avant que rien n'entre dans l'état.
-        return (await response.json()) as RawContent;
-      },
+        const content: unknown = await response.json();
 
-      // Le contenu arrive du réseau : rien n'entre dans l'état avant sa lecture ici.
-      applyContent(content: RawContent) {
-        if (!Array.isArray(content.sections) || content.sections.length === 0) {
+        if (!isRawContent(content)) {
           throw new Error("sections manquantes ou vides");
         }
 
+        return content;
+      },
+
+      applyContent(content: RawContent) {
         this.sections = content.sections.map((raw) => {
           return section(raw);
         });

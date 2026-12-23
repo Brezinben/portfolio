@@ -64,14 +64,14 @@ const announce = (params: Params) => {
 // telle quelle pour ne pas déclarer les mêmes champs deux fois.
 export interface RadioState {
   radioAudio: string;
-  radioBars: number[];
+  radioBars: Array<number>;
   radioClock: string;
   radioEngine: Radio | undefined;
   radioFrame: number | undefined;
   radioOn: boolean;
   radioParams: Params | undefined;
-  radioPeaks: number[];
-  radioRows: { label: string; value: string }[];
+  radioPeaks: Array<number>;
+  radioRows: Array<{ label: string; value: string }>;
   radioSeconds: number;
   radioSeedText: string;
   radioSeeds: number;
@@ -101,12 +101,10 @@ export interface RadioApi {
 // Le système garderait la radio dans ses commandes média après sa fermeture. « null » et
 // non « undefined » : c'est ce que Media Session attend pour effacer.
 const forgetMediaSession = () => {
-  // oxlint-disable-next-line unicorn/no-null
   navigator.mediaSession.metadata = null;
   navigator.mediaSession.playbackState = "none";
 
   for (const action of MEDIA_ACTIONS) {
-    // oxlint-disable-next-line unicorn/no-null
     navigator.mediaSession.setActionHandler(action, null);
   }
 };

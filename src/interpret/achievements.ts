@@ -13,7 +13,7 @@ export interface Achievement {
   trigger: string;
 }
 
-export const ACHIEVEMENTS: Achievement[] = [
+export const ACHIEVEMENTS: Array<Achievement> = [
   {
     icon: "compass",
     key: "first-section",
@@ -112,7 +112,7 @@ const MARKS = [ACTIVITY_MARK, SECTION_MARK, SEEN_MARK, THEME_MARK];
 
 // Combien de succès sont acquis. Les marques de progression partagent le tableau, donc le
 // compte ne peut pas être sa longueur.
-export const wonCount = (marks: string[]) => {
+export const wonCount = (marks: Array<string>) => {
   return ACHIEVEMENTS.filter((entry) => {
     return marks.includes(entry.key);
   }).length;
@@ -122,7 +122,7 @@ export const wonCount = (marks: string[]) => {
 // extérieure : une marque absente vaut zéro, et une marque illisible aussi. Sans ce
 // filtre, « seen:abc » rendait NaN, le badge cessait de s'agiter pour toujours, et son
 // libellé annonçait « NaN non regardés ».
-export const seenCount = (marks: string[]) => {
+export const seenCount = (marks: Array<string>) => {
   const found = Number(
     marks
       .find((mark) => {
@@ -136,7 +136,7 @@ export const seenCount = (marks: string[]) => {
 
 // Le stockage est une entrée extérieure, et le catalogue bouge. Une clé retirée disparaît
 // sans laisser d'orphelin, et une valeur qui n'est ni une clé ni une marque ne rentre pas.
-export const keepKnown = (saved: string[]) => {
+export const keepKnown = (saved: Array<string>) => {
   return saved.filter((entry) => {
     return (
       ACHIEVEMENTS.some((found) => {

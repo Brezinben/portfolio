@@ -162,9 +162,7 @@ test.describe("on a tablet", () => {
 
     for (const _ of Array.from({ length: 6 })) {
       // Les commandes doivent s'enchaîner : les paralléliser ne remplirait pas le journal.
-      // oxlint-disable-next-line no-await-in-loop
       await cli.fill("xyzzy");
-      // oxlint-disable-next-line no-await-in-loop
       await cli.press("Enter");
     }
 
@@ -177,7 +175,6 @@ test.describe("on a tablet", () => {
 
     for (const suggestion of await page.locator("[data-suggestion]").all()) {
       // L'entrée s'anime à l'ouverture de la liste : on attend que sa hauteur se pose.
-      // oxlint-disable-next-line no-await-in-loop
       await expect
         .poll(async () => {
           const box = await boxOf(suggestion);

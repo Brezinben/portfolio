@@ -2,7 +2,7 @@ amends "package://github.com/jdx/hk/releases/download/v2.11.1/hk@2.11.1#/Config.
 import "package://github.com/jdx/hk/releases/download/v2.11.1/hk@2.11.1#/Builtins.pkl"
 
 // Le code tiers garde la forme de sa source.
-exclude = List("src/vendor/**", "src/assets/fonts/**", "tools/oxlint/anti-slop/**")
+exclude = List("src/vendor/**", "src/assets/fonts/**")
 
 local code = List("**/*.ts", "**/*.tsx", "**/*.js", "**/*.jsx", "**/*.mjs", "**/*.cjs")
 local branch_pattern = #"^(main|[a-z0-9]+(-[a-z0-9]+)*)$"#

@@ -9,8 +9,8 @@ import type { Context } from "./context.ts";
 import { lookup } from "./lookup.ts";
 
 export interface Told {
-  effects: Effect[];
-  lines: Line[];
+  effects: Array<Effect>;
+  lines: Array<Line>;
 }
 
 const EXPRESSIONS: Record<Expression, string> = {
@@ -26,7 +26,7 @@ const EXPRESSIONS: Record<Expression, string> = {
 // Deux listes, et elles disent deux choses différentes. « EXPRESSIONS » nomme toutes les
 // expressions, « idle » compris, car « say » s'en sert pour ramener la mascotte au repos.
 // « OFFERED » est ce que la commande propose, et « idle » n'y est pas : elle y est déjà.
-export const OFFERED: Expression[] = ["alert", "happy", "laugh", "sad", "scared", "sleep"];
+export const OFFERED: Array<Expression> = ["alert", "happy", "laugh", "sad", "scared", "sleep"];
 // Une activité demande un accessoire, là où une expression se lit sur le visage. Le glossaire
 // les sépare, et la commande aussi : « slime activity <nom> ».
 export const ACTIVITIES = ["bike", "coffee", "goal", "juggle", "lift", "train"];

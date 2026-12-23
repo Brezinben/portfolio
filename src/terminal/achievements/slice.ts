@@ -33,16 +33,16 @@ import { addMark, setMark } from "./store.ts";
 // le reste ; app.ts reprend cette interface pour ne pas déclarer les mêmes champs deux fois.
 export interface AchievementsState {
   // Les clés acquises et les marques de progression, dans un seul tableau.
-  achievements: string[];
+  achievements: Array<string>;
   achievementsOpen: boolean;
   achievementsReturn: HTMLElement | undefined;
   // La clé du succès que l'alerte montre. Vide, il n'y a pas d'alerte.
   alert: string;
   // Les retards de la grille, tirés une fois par déblocage. Recalculés à chaque rendu, ils
   // repartent de zéro au moindre changement d'état voisin.
-  alertCells: string[];
+  alertCells: Array<string>;
   alertLeaving: boolean;
-  alertQueue: string[];
+  alertQueue: Array<string>;
   // Là où le focus était avant d'entrer dans l'alerte : la fermeture l'y ramène.
   alertReturn: HTMLElement | undefined;
   alertTimer: Delay | undefined;
@@ -61,7 +61,7 @@ export interface AchievementsApi {
   markTheme(id: string): void;
   openAchievements(via: string): void;
   unlock(key: string): void;
-  unlockFrom(effects: Effect[], source: { typed: boolean }): void;
+  unlockFrom(effects: Array<Effect>, source: { typed: boolean }): void;
 }
 
 // Une case bascule en « steps(1) » : aucune fonction de temps ne s'applique à elle, et le
@@ -319,7 +319,7 @@ export const achievementsSlice = () => {
     // Le seul point d'accroche des commandes. Le nom canonique se lit dans l'effet de
     // mesure, alias déjà résolus par le répartiteur. Les quatre succès de la mascotte se
     // lisent sur le type des effets, sans analyser la ligne une seconde fois.
-    unlockFrom(this: Shell, effects: Effect[], source: { typed: boolean }) {
+    unlockFrom(this: Shell, effects: Array<Effect>, source: { typed: boolean }) {
       const measured = effects.find((effect) => {
           return effect.type === "track" && effect.event === "commande";
         }),

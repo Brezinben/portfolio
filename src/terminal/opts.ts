@@ -15,9 +15,10 @@ export interface SavedOpts {
 
 export const readOpts = (): SavedOpts => {
   try {
-    // SAFETY: la forme du stockage n'est pas garantie. L'affirmation ne promet rien :
-    // SavedOpts ne déclare que des « unknown », et chaque clé est vérifiée par qui la lit.
-    return JSON.parse(globalThis.localStorage.getItem(OPTS_KEY) ?? "{}") as SavedOpts;
+    const saved: unknown = JSON.parse(globalThis.localStorage.getItem(OPTS_KEY) ?? "{}");
+
+    // Chaque clé est « unknown » dans SavedOpts : celui qui la lit la vérifie.
+    return typeof saved === "object" && saved !== null ? saved : {};
   } catch {
     // Un stockage illisible ou refusé ne doit pas empêcher la page de se dessiner.
     return {};

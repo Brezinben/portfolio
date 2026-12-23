@@ -10,7 +10,7 @@ import { THEMES } from "../settings.ts";
 
 export interface GlobalSearchState {
   globalAt: number;
-  globalIndexed: GlobalEntry[];
+  globalIndexed: Array<GlobalEntry>;
   globalOpen: boolean;
   globalQuery: string;
   globalReturn: HTMLElement | undefined;

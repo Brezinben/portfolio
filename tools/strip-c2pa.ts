@@ -21,7 +21,7 @@ const KEPT = new Set(["IDAT", "IEND", "IHDR", "PLTE", "tRNS"]),
       throw new Error("ce fichier n'est pas un PNG");
     }
 
-    const kept: Buffer[] = [bytes.subarray(0, HEADER)];
+    const kept: Array<Buffer> = [bytes.subarray(0, HEADER)];
     let at = HEADER,
       dropped = 0;
 

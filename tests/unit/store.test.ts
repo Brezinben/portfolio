@@ -11,11 +11,9 @@ globalThis.localStorage = {
   },
   // Le contrat de Storage rend « null » pour une clé absente.
   getItem: (key) => {
-    // oxlint-disable-next-line unicorn/no-null
     return saved.get(key) ?? null;
   },
   key: (index) => {
-    // oxlint-disable-next-line unicorn/no-null
     return [...saved.keys()][index] ?? null;
   },
   get length() {

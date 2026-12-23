@@ -3,10 +3,10 @@ import { defineRule } from "@oxlint/plugins";
 import type { ESTree } from "@oxlint/plugins";
 
 import {
-  type FunctionParameter,
   functionParameterBindingName,
   functionParameterTypeAnnotation,
 } from "../shared/function-parameters.ts";
+import type { FunctionParameter } from "../shared/function-parameters.ts";
 
 type ParameterOwner = ESTree.ArrowFunctionExpression | ESTree.Function;
 

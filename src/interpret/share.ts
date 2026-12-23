@@ -9,7 +9,7 @@ export interface ShareTarget {
 }
 
 export interface Share {
-  targets?: ShareTarget[];
+  targets?: Array<ShareTarget>;
   text?: string;
   title?: string;
   url?: string;

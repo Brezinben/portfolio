@@ -18,7 +18,7 @@ const CONTEXT: Context = {
     themes: [],
   },
   YEUX = /\((?<yeux>..)\)\\_______/u,
-  body = (lines: string[]) => {
+  body = (lines: Array<string>) => {
     return lines.slice(
       0,
       lines.findIndex((row: string) => {

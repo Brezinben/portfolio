@@ -6,13 +6,13 @@
 
 import { ACTIVITIES, OFFERED } from "./mascot.ts";
 import { ALIASES, vocabulary } from "./vocabulary.ts";
-import { type CompletionContext } from "./context.ts";
+import type { CompletionContext } from "./context.ts";
 import { lookup } from "./lookup.ts";
 
 // Le vocabulaire dépend du chemin déjà tapé, et pas seulement du premier mot : « slime »
 // propose ses sous-commandes, « slime expression » les expressions, « slime activity » les
 // activités. Proposer le vocabulaire entier après l'un ou l'autre ferait du bruit.
-const argumentsFor = (path: string, context: CompletionContext): string[] | undefined => {
+const argumentsFor = (path: string, context: CompletionContext): Array<string> | undefined => {
   const ids = [...context.sections, ...context.details].map((entry) => {
       return entry.id;
     }),
@@ -157,7 +157,7 @@ export const candidates = (value: string, context: CompletionContext) => {
 };
 
 // Tab complète jusqu'au plus long préfixe commun, puis laisse la liste faire le reste.
-export const commonPrefix = (entries: string[]): string => {
+export const commonPrefix = (entries: Array<string>): string => {
   if (entries.length === 0) {
     return "";
   }

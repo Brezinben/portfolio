@@ -1,29 +1,22 @@
 import { expect, test } from "@playwright/test";
 import { AxeBuilder } from "@axe-core/playwright";
-import { fileURLToPath } from "node:url";
+import content from "../../src/content.json" with { type: "json" };
 import { join } from "node:path";
-import { readFileSync } from "node:fs";
 import { settled } from "../helpers/settled.ts";
 
-const CONTENT = fileURLToPath(new URL("../../src/content.json", import.meta.url)),
-  // SAFETY: content.json est versionné avec ce test ; une section sans id ou sans cmd fait
-  // échouer les tests ci-dessous.
-  { sections } = JSON.parse(readFileSync(CONTENT, "utf8")) as {
-    sections: { cmd: string; id: string }[];
-  },
-  SCREENS = {
-    desktop: { viewport: { height: 720, width: 1280 } },
-    mobile: { hasTouch: true, isMobile: true, viewport: { height: 844, width: 390 } },
-  };
+const SCREENS = {
+  desktop: { viewport: { height: 720, width: 1280 } },
+  mobile: { hasTouch: true, isMobile: true, viewport: { height: 844, width: 390 } },
+};
 
 // Les captures finales servent la revue des montées majeures de Dependabot.
 for (const [screen, options] of Object.entries(SCREENS)) {
   test.describe(screen, () => {
     test.use(options);
 
-    for (const [rank, { cmd, id }] of sections.entries()) {
+    for (const [rank, { cmd, id }] of content.sections.entries()) {
       test(`should open the ${id} section cleanly on ${screen}`, async ({ page }, testInfo) => {
-        const errors: string[] = [];
+        const errors: Array<string> = [];
 
         page.on("pageerror", (error) => {
           return errors.push(error.message);
