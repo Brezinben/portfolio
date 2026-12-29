@@ -63,7 +63,7 @@ const VIDES = new Set([
   "vous",
   "y",
 ]);
-const words = (text: string): string[] => {
+const words = (text: string): Array<string> => {
   return fold(text)
     .split(/[^\p{Letter}\p{Number}]+/u)
     .filter((mot) => {
@@ -76,7 +76,7 @@ const words = (text: string): string[] => {
 
 // Un mot du titre pèse trois fois : demander « stack » doit ouvrir la section stack, même
 // si un autre passage prononce le mot plus souvent.
-const search = (query: string, entries: Entry[]) => {
+const search = (query: string, entries: Array<Entry>) => {
   const wanted = new Set(words(query));
 
   if (wanted.size === 0) {
@@ -114,7 +114,7 @@ const search = (query: string, entries: Entry[]) => {
 // La réponse est toujours le texte du corpus, jamais un texte produit. Un modèle, quand il
 // y en a un, ne fait que choisir parmi ces passages : il ne parle pas à la place de
 // Benjamin.
-export const answer = (query: string, entries: Entry[], options: { model: boolean }) => {
+export const answer = (query: string, entries: Array<Entry>, options: { model: boolean }) => {
   const { model } = options;
   const shown = model ? ASK_MODEL : ASK;
 

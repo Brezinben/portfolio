@@ -4,10 +4,8 @@ import type { Page } from "@playwright/test";
 // Le faux modèle pose sa gâchette sur la page. La déclarer évite de la retrouver par une
 // assertion de type, qui masquerait une vraie erreur si le nom changeait.
 declare global {
-  // oxlint-disable-next-line no-var, vars-on-top
   var repondre: ((id: string) => void) | undefined;
-  // oxlint-disable-next-line no-var, vars-on-top
-  var creations: { bound: boolean }[];
+  var creations: Array<{ bound: boolean }>;
 }
 
 const boot = async (page: Page) => {

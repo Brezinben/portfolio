@@ -45,7 +45,7 @@ export const THEMES = [{ id: SYSTEM_THEME, label: "systema" }, ...PALETTES];
 // clé sans effacer son type.
 export type ToggleKey = "anim" | "out" | "shortcuts";
 
-export const TOGGLES: { key: ToggleKey; label: string; off: string; on: string }[] = [
+export const TOGGLES: Array<{ key: ToggleKey; label: string; off: string; on: string }> = [
   { key: "anim", label: "animations", off: "off", on: "on" },
   { key: "out", label: "output pane", off: "off", on: "on" },
   // Une commande vocale ou une frappe accidentelle déclenche aussi un raccourci. La bascule

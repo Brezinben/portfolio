@@ -13,8 +13,8 @@ import type { ToggleKey } from "../settings.ts";
 // Ce contrat est recopié de la spécification du 2026-09-25, car aucun paquet installé ne
 // le déclare.
 interface ToolSchema {
-  properties: Record<string, { description: string; enum?: string[]; type: string }>;
-  required: string[];
+  properties: Record<string, { description: string; enum?: Array<string>; type: string }>;
+  required: Array<string>;
   type: "object";
 }
 
@@ -40,11 +40,11 @@ declare global {
 
 // Ce que le chunk ne peut pas importer lui-même.
 export interface AgentToolsNeeds {
-  rankHits: (query: string, index: GlobalEntry[], limit: number) => GlobalEntry[];
-  themes: string[];
+  rankHits: (query: string, index: Array<GlobalEntry>, limit: number) => Array<GlobalEntry>;
+  themes: Array<string>;
 }
 
-const TOGGLE_KEYS: ToggleKey[] = ["anim", "out", "shortcuts"],
+const TOGGLE_KEYS: Array<ToggleKey> = ["anim", "out", "shortcuts"],
   SEARCH_LIMIT = 8,
   NO_INPUT: ToolSchema = { properties: {}, required: [], type: "object" };
 
@@ -81,7 +81,7 @@ const run = (shell: Shell, command: string) => {
   }
 };
 
-const field = (name: string, description: string, values?: string[]): ToolSchema => {
+const field = (name: string, description: string, values?: Array<string>): ToolSchema => {
   const rule: ToolSchema["properties"][string] = { description, type: "string" };
 
   if (values) {
@@ -105,7 +105,7 @@ const summary = (shell: Shell, id: string) => {
   return found ? `${found.label} : ${found.ask}` : `section inconnue : ${id}`;
 };
 
-const tools = (shell: Shell, needs: AgentToolsNeeds): AgentTool[] => {
+const tools = (shell: Shell, needs: AgentToolsNeeds): Array<AgentTool> => {
   const places = [...shell.sections, ...shell.details].map((entry) => {
     return entry.id;
   });

@@ -9,8 +9,8 @@ import { type Line, failed, info, line, muted } from "./lines.ts";
 // catalogue la liste de ce que la coquille sait faire.
 export interface Egg {
   egg: string;
-  lines: Line[];
-  effects?: Effect[];
+  lines: Array<Line>;
+  effects?: Array<Effect>;
 }
 
 export const EGGS = {

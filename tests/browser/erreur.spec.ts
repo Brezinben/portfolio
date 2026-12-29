@@ -66,6 +66,15 @@ test("should show the requested path, truncated at fifty-two characters", async 
   expect(shown?.endsWith("…"), "and it says that it was cut").toBe(true);
 });
 
+// Un autre onglet ou une ancienne version a pu écrire un JSON valide qui n'est pas un objet.
+test("should draw the page when the stored options are not an object", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "light" });
+  await setOptions(page, "null");
+  await page.goto(UNKNOWN);
+
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+});
+
 // La page ne charge ni le contenu ni le point d'entrée : le thème ne peut lui venir que du
 // stockage local, posé par la version terminal.
 test("should take the theme from bd-term-opts", async ({ page }) => {
@@ -251,7 +260,7 @@ test("should fall back to a known theme when the stored one is unknown", async (
 test("should load no mascot sheet when animations are off", async ({ page }) => {
   await setOptions(page, JSON.stringify({ anim: false }));
 
-  const asked: string[] = [];
+  const asked: Array<string> = [];
 
   page.on("request", (request) => {
     if (request.url().includes("/sprites/")) {

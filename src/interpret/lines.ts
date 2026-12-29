@@ -60,7 +60,7 @@ export const echoed = (t: string) => {
 
 // Sous dix valeurs, la liste tient sur une ligne et se lit d'un coup. Au-delà, elle
 // déborde du volet : la complétion la montre mieux, et la ligne apprend la touche.
-export const offer = (usage: string, values: string[]) => {
+export const offer = (usage: string, values: Array<string>) => {
   return info(
     values.length < MAX_SUGGESTIONS
       ? `${usage} — ${values.join(" · ")}`

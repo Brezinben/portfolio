@@ -107,7 +107,7 @@ interface Graph {
 
 export interface Radio {
   close(): void;
-  levels(count: number): number[] | undefined;
+  levels(count: number): Array<number> | undefined;
   muted(): boolean;
   pause(): void;
   play(next: Params | undefined): boolean;

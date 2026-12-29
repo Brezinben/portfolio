@@ -15,7 +15,7 @@ const FACES_COW = {
 };
 
 export const COW_MODES = Object.keys(FACES_COW);
-const wrap = (text: string, columns: number): string[] => {
+const wrap = (text: string, columns: number): Array<string> => {
   const lines = [];
   let current = "";
 
@@ -48,7 +48,7 @@ const edgeFor = (index: number, count: number) => {
 
   return EDGES.middle;
 };
-const bubble = (lines: string[]): string[] => {
+const bubble = (lines: Array<string>): Array<string> => {
   const width = Math.max(
       ...lines.map((entry) => {
         return entry.length;
@@ -75,7 +75,7 @@ const bubble = (lines: string[]): string[] => {
 export const cowsay = (
   text: string,
   { columns = 40, mode = "" }: { columns?: number; mode?: string } = {},
-): string[] => {
+): Array<string> => {
   const face = lookup(FACES_COW, mode) ?? { eyes: "oo", tongue: "  " },
     body = wrap(text.trim() === "" ? "Moo." : text.trim(), Math.max(8, columns - 6));
 

@@ -95,7 +95,7 @@ test("should keep the page whole without JavaScript", async ({ browser }) => {
 // La page porte Atkinson Hyperlegible Next, dessinée pour la basse vision. Elle est
 // auto-hébergée : un CDN de polices remettrait la requête tierce que le portage a supprimée.
 test("should self-host the font and let nothing else out", async ({ page }) => {
-  const vues: string[] = [];
+  const vues: Array<string> = [];
 
   page.on("request", (requete) => {
     return vues.push(requete.url());
@@ -163,7 +163,7 @@ test("should serve the side files", async ({ request }) => {
 
   expect(partage, "texte.html must declare a share image").toBeDefined();
 
-  const annexes: [string, string][] = [
+  const annexes: Array<[string, string]> = [
       ["/llms.txt", "text/plain"],
       [`/${partage}`, "image/png"],
     ],

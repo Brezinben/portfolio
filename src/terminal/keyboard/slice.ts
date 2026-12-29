@@ -27,7 +27,7 @@ const rect = (node: Element) => {
     return node instanceof Element && node.matches('[role="region"][tabindex="0"], [role="log"]');
   };
 // Gauche et droite suivent l'ordre du document : c'est l'ordre de lecture.
-const rowMove = (cells: HTMLElement[], at: number, key: string): boolean => {
+const rowMove = (cells: Array<HTMLElement>, at: number, key: string): boolean => {
   if (at === -1 || (key !== "ArrowLeft" && key !== "ArrowRight")) {
     return false;
   }
@@ -75,15 +75,14 @@ const items = (pane: string) => {
 // domaine suivant. Les lignes se lisent donc sur la position réelle des cellules.
 const gridMove = (selector: string, key: string) => {
   const cells = [...document.querySelectorAll<HTMLElement>(selector)],
-    at = document.activeElement instanceof HTMLElement ? cells.indexOf(document.activeElement) : -1;
+    at = document.activeElement instanceof HTMLElement ? cells.indexOf(document.activeElement) : -1,
+    current = cells[at];
 
-  if (at === -1 || !VERTICAL.has(key)) {
+  if (current === undefined || !VERTICAL.has(key)) {
     return rowMove(cells, at, key);
   }
 
-  // SAFETY: « at » vient de cells.indexOf et le cas -1 est sorti juste au-dessus,
-  // donc l'index désigne une cellule de la liste.
-  const from = rect(cells[at] as HTMLElement),
+  const from = rect(current),
     beyond = cells.filter((cell) => {
       return key === "ArrowDown" ? rect(cell).top > from.top + 1 : rect(cell).top < from.top - 1;
     });

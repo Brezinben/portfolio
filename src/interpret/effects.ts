@@ -19,7 +19,7 @@ export type Effect =
   | { type: "activity"; name: string }
   // « lexical » n'est rempli que si un modèle doit choisir avant d'afficher. La coquille
   // le garde sous la main : il sort si le modèle échoue ou dépasse son délai.
-  | { candidates: string[]; query: string; type: "ask"; lexical?: Line[] }
+  | { candidates: Array<string>; query: string; type: "ask"; lexical?: Array<Line> }
   | { type: "blowUp" }
   | { type: "clear" }
   | { type: "cv" }
@@ -45,11 +45,11 @@ export type Effect =
   | { type: "navigate"; id: string };
 
 export interface Outcome {
-  effects: Effect[];
-  lines: Line[];
+  effects: Array<Effect>;
+  lines: Array<Line>;
   // Une commande peut réclamer le résultat au lieu du journal. Le journal garde l'écho, le
   // corps de la réponse va dans le volet central, où la place existe.
-  result?: ContentLine[];
+  result?: Array<ContentLine>;
 }
 
 export const track = (event: string, props: Record<string, TrackValue>): Effect => {

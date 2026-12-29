@@ -49,7 +49,7 @@ const reachable = () => {
 
 // Une seule sortie est mise en avant, et elle suit le pointeur comme le clavier. C'est la
 // sélection d'une liste, pas une décoration sur la première ligne.
-const highlight = (exits: HTMLElement[], chosen: HTMLElement) => {
+const highlight = (exits: Array<HTMLElement>, chosen: HTMLElement) => {
   for (const exit of exits) {
     exit.toggleAttribute("data-primary", exit === chosen);
   }

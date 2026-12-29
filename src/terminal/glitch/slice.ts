@@ -66,12 +66,12 @@ export interface GlitchState {
   glitchBeat: Beat | undefined;
   // Le texte d'origine, nœud par nœud. Il est rendu tel quel à la fin, donc une panne
   // interrompue ne perd rien.
-  glitchCache: { node: Text; text: string }[];
+  glitchCache: Array<{ node: Text; text: string }>;
   glitchEnd: Delay | undefined;
   // « shift », « matrix » ou « sudo » pendant la panne, vide au repos : un seul champ dit
   // à la fois que le glitch court et ce qui l'a déclenché.
   glitchMode: GlitchMode | "";
-  glitchRain: { glyphs: string; style: string }[];
+  glitchRain: Array<{ glyphs: string; style: string }>;
   glitchTap: Delay | undefined;
   glitchWait: Delay | undefined;
 }
@@ -139,9 +139,9 @@ export const glitchSlice = () => {
         cache: GlitchState["glitchCache"] = [];
 
       for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
-        // SAFETY: « SHOW_TEXT » garantit que le parcours ne rend que des nœuds texte.
-        // C'est la déclaration de la lib DOM qui ne sait pas l'exprimer.
-        cache.push({ node: node as Text, text: node.nodeValue ?? "" });
+        if (node instanceof Text) {
+          cache.push({ node, text: node.data });
+        }
       }
 
       this.glitchCache = cache;

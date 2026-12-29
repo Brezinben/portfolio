@@ -92,7 +92,7 @@ test("should not send the key that cuts the boot short into the command line", a
 // Le seul tiers admis est la mesure d'audience auto-hébergée, différée et facultative.
 // Une police distante ou un CDN trahiraient la promesse en premier.
 test("should make no external request apart from the audience measurement", async ({ page }) => {
-  const external: string[] = [],
+  const external: Array<string> = [],
     allowed = ["http://127.0.0.1", "https://analytics.brezinben.dpdns.org"];
 
   page.on("request", (request) => {

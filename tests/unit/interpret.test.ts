@@ -316,7 +316,7 @@ it("should list the activities when slime activity gets no known name", () => {
 // Quatre alias sur dix-huit seulement sont proposés par l'autocomplétion. Les autres ne
 // tomberaient sous aucun test : cette table est leur seule protection.
 it("should make each alias behave like its command", () => {
-  const pairs: [string, string][] = [
+  const pairs: Array<[string, string]> = [
     ["?", "help"],
     ["/brezinben", "/benjamin"],
     ["/cat", "/slime"],
@@ -356,7 +356,7 @@ it("should make each alias behave like its command", () => {
 // Ces commandes n'ont pas encore de partie pure. Le descripteur est tout ce qu'elles
 // rendent, et le ticket qui les finira doit savoir lequel il reprend.
 it("should return its own descriptor for each delegated command", () => {
-  const expected: [string, Effect["type"]][] = [
+  const expected: Array<[string, Effect["type"]]> = [
     ["email", "email"],
     ["options", "options"],
     ["send-mail", "sendMail"],

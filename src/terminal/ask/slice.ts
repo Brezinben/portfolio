@@ -17,12 +17,12 @@ export interface AskState {
 }
 
 export interface AskApi {
-  answerWithModel(query: string, candidateIds: string[], lexical?: Line[]): Promise<void>;
-  askPrompt(query: string, candidateIds: string[]): string;
+  answerWithModel(query: string, candidateIds: Array<string>, lexical?: Array<Line>): Promise<void>;
+  askPrompt(query: string, candidateIds: Array<string>): string;
   learnModel(): Promise<void>;
   refuseOffline(what: string, instead: string): void;
   send(text: string): Promise<void>;
-  showAskChoice(id: string, lexical: Line[], asker: AbortController): void;
+  showAskChoice(id: string, lexical: Array<Line>, asker: AbortController): void;
 }
 
 // « responseConstraint » fait rendre du JSON : l'identifiant sort entre guillemets. Sans le
@@ -97,7 +97,7 @@ export const askSlice = () => {
     // Le modèle choisit un identifiant dans une liste fermée. Ainsi, le modèle n'invente rien
     // sur Benjamin, et rattrape un passage reformulé. « lexical » est la réponse du corpus :
     // l'interpréteur la garde, et « lexical » sort si le modèle échoue, refuse ou tarde.
-    async answerWithModel(query: string, candidateIds: string[], lexical?: Line[]) {
+    async answerWithModel(query: string, candidateIds: Array<string>, lexical?: Array<Line>) {
       if (lexical === undefined || !("LanguageModel" in globalThis)) {
         return;
       }
@@ -149,7 +149,7 @@ export const askSlice = () => {
     // « m-transway » ne dit rien de ce que la mission couvre. Sans le texte en face, le
     // modèle choisit sur la forme de l'identifiant, et perd l'avantage qu'il avait sur le
     // recouvrement de mots. La contrainte de réponse, elle, reste sur les identifiants.
-    askPrompt(this: Shell, query: string, candidateIds: string[]) {
+    askPrompt(this: Shell, query: string, candidateIds: Array<string>) {
       const corpus = [...this.sections, ...this.details],
         topics = candidateIds.map((id) => {
           const found = corpus.find((entry) => {
@@ -239,7 +239,7 @@ export const askSlice = () => {
 
     // Le choix du modèle désigne un passage du corpus, et c'est ce passage qui s'affiche.
     // Un identifiant inconnu ne désigne rien : la réponse du corpus reprend la main.
-    showAskChoice(id: string, lexical: Line[], asker: AbortController) {
+    showAskChoice(id: string, lexical: Array<Line>, asker: AbortController) {
       if (this.asker !== asker) {
         return;
       }

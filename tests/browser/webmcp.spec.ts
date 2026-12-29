@@ -3,6 +3,12 @@ import type { Page } from "@playwright/test";
 
 type ToolInput = Record<string, boolean | string>;
 
+declare global {
+  interface DocumentEventMap {
+    "agent-call": CustomEvent<{ input: ToolInput; name: string }>;
+  }
+}
+
 // Un faux « document.modelContext » garde les outils que la page déclare. Le test les
 // appelle comme le ferait un agent, par un événement « agent-call » : la réponse et les noms
 // se relisent sur la racine du document, sans global à typer. La racine se lit au moment de
@@ -24,12 +30,9 @@ const withAgent = async (page: Page) => {
         },
       });
       document.addEventListener("agent-call", (event) => {
-        if (event instanceof CustomEvent) {
-          // SAFETY: seul ce test émet « agent-call », toujours avec ce détail.
-          const { input, name } = event.detail as { input: ToolInput; name: string };
+        const { input, name } = event.detail;
 
-          document.documentElement.dataset.agentAnswer = registered.get(name)?.(input) ?? "";
-        }
+        document.documentElement.dataset.agentAnswer = registered.get(name)?.(input) ?? "";
       });
     });
     await page.goto("/");
@@ -144,7 +147,7 @@ test("should refuse an input outside the schema", async ({ page }) => {
 
 // Un navigateur sans WebMCP ne télécharge pas les outils.
 test("should not fetch the tools without WebMCP", async ({ page }) => {
-  const fetched: string[] = [];
+  const fetched: Array<string> = [];
 
   page.on("request", (request) => {
     if (request.url().includes("webmcp")) {

@@ -1,13 +1,9 @@
 import assert from "node:assert/strict";
+import content from "../../src/content.json" with { type: "json" };
 import { contentLine } from "../../src/interpret.ts";
 import { it } from "node:test";
-import { readFileSync } from "node:fs";
 
-// SAFETY: content.json est un artefact du dépôt, versionné à côté de ce test. Seul le
-// cursus est lu ici.
-const { cursus } = JSON.parse(
-  readFileSync(new URL("../../src/content.json", import.meta.url), "utf8"),
-) as { cursus: { kind: string; years: string }[] };
+const { cursus } = content;
 
 it("should give every cursus entry a kind, formation or certification", () => {
   assert.notEqual(cursus.length, 0, "the cursus is empty");

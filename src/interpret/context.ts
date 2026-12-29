@@ -21,10 +21,10 @@ export interface CompletionContext {
   // Un modèle local installé et disponible. La coquille l'apprend d'un appel asynchrone au
   // démarrage, que l'interpréteur ne peut pas faire : il est pur et synchrone.
   model: boolean;
-  details: { id: string }[];
-  sections: { id: string }[];
-  shareTargets: string[];
-  themes: string[];
+  details: Array<{ id: string }>;
+  sections: Array<{ id: string }>;
+  shareTargets: Array<string>;
+  themes: Array<string>;
 }
 
 // Ce que la coquille passe à l'interpréteur. Tout est requis : la coquille ne l'appelle
@@ -36,12 +36,12 @@ export interface Context extends CompletionContext {
   // information, l'interpréteur annoncerait des gestes que la coquille ne joue pas.
   // « away » : explosée ou en train. « busy » : change de forme. « asleep » : réseau coupé.
   mascot: "asleep" | "away" | "busy" | "here";
-  details: Entry[];
-  sections: Entry[];
+  details: Array<Entry>;
+  sections: Array<Entry>;
   current: { cmd?: string; id?: string; label?: string };
   feedback: Record<string, string>;
   jokeIndex: number;
-  jokes: string[];
+  jokes: Array<string>;
   pending?: string | undefined;
   share: Share;
 }

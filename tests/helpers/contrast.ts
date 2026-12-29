@@ -1,7 +1,7 @@
 // Le contraste d'un contour de focus contre le fond qu'il borde, pour chaque sélecteur. La
 // fonction part dans la page par « page.evaluate » : elle ne lit rien hors d'elle-même.
 // Un élément absent rend « NaN », et le test qui le compare à 3 tombe.
-export const ringRatios = (selectors: string[]) => {
+export const ringRatios = (selectors: Array<string>) => {
   const probe = document.createElement("i"),
     rgb = (color: string) => {
       probe.style.color = color;

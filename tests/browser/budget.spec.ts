@@ -21,13 +21,12 @@ test("should keep the first load inside the weight budget", async ({ page }) => 
   await expect(page.locator("[data-boot]")).toHaveCount(0, { timeout: 10_000 });
 
   const measured = await page.evaluate(() => {
-      // SAFETY: la spécification garantit PerformanceNavigationTiming pour l'entrée
-      // « navigation » et PerformanceResourceTiming pour « resource ». C'est la
-      // déclaration de la lib DOM qui ne sait pas l'exprimer, pas le contrat qui manque.
-      const [navigation] = performance.getEntriesByType(
-          "navigation",
-        ) as PerformanceNavigationTiming[],
-        resources = performance.getEntriesByType("resource") as PerformanceResourceTiming[],
+      const navigation = performance.getEntriesByType("navigation").find((entry) => {
+          return entry instanceof PerformanceNavigationTiming;
+        }),
+        resources = performance.getEntriesByType("resource").filter((entry) => {
+          return entry instanceof PerformanceResourceTiming;
+        }),
         local = resources.filter((entry) => {
           return new URL(entry.name).origin === location.origin;
         });
@@ -74,8 +73,9 @@ test("should pull only one mascot image on the first load", async ({ page }) => 
   await expect(page.locator("[data-boot]")).toHaveCount(0, { timeout: 10_000 });
 
   const images = await page.evaluate(() => {
-    // SAFETY: la spécification garantit PerformanceResourceTiming pour « resource ».
-    const resources = performance.getEntriesByType("resource") as PerformanceResourceTiming[];
+    const resources = performance.getEntriesByType("resource").filter((entry) => {
+      return entry instanceof PerformanceResourceTiming;
+    });
 
     return resources
       .filter((entry) => {
@@ -101,8 +101,9 @@ test("should not send the other shapes on the first load", async ({ page }) => {
   await expect(page.locator("[data-boot]")).toHaveCount(0, { timeout: 10_000 });
 
   const tirees = await page.evaluate(() => {
-    // SAFETY: la spécification garantit PerformanceResourceTiming pour « resource ».
-    const resources = performance.getEntriesByType("resource") as PerformanceResourceTiming[];
+    const resources = performance.getEntriesByType("resource").filter((entry) => {
+      return entry instanceof PerformanceResourceTiming;
+    });
 
     return resources
       .map((entry) => {
@@ -147,12 +148,12 @@ test("should keep the text version inside its weight budget", async ({ page }) =
   });
 
   const measured = await page.evaluate(() => {
-      // SAFETY: la spécification garantit PerformanceNavigationTiming pour l'entrée
-      // « navigation » et PerformanceResourceTiming pour « resource ».
-      const [navigation] = performance.getEntriesByType(
-          "navigation",
-        ) as PerformanceNavigationTiming[],
-        resources = performance.getEntriesByType("resource") as PerformanceResourceTiming[];
+      const navigation = performance.getEntriesByType("navigation").find((entry) => {
+          return entry instanceof PerformanceNavigationTiming;
+        }),
+        resources = performance.getEntriesByType("resource").filter((entry) => {
+          return entry instanceof PerformanceResourceTiming;
+        });
 
       return {
         détail: resources.map((entry) => {
@@ -189,12 +190,12 @@ test("should keep the error page inside its weight budget", async ({ page }) => 
   });
 
   const measured = await page.evaluate(() => {
-      // SAFETY: la spécification garantit PerformanceNavigationTiming pour l'entrée
-      // « navigation » et PerformanceResourceTiming pour « resource ».
-      const [navigation] = performance.getEntriesByType(
-          "navigation",
-        ) as PerformanceNavigationTiming[],
-        resources = performance.getEntriesByType("resource") as PerformanceResourceTiming[];
+      const navigation = performance.getEntriesByType("navigation").find((entry) => {
+          return entry instanceof PerformanceNavigationTiming;
+        }),
+        resources = performance.getEntriesByType("resource").filter((entry) => {
+          return entry instanceof PerformanceResourceTiming;
+        });
 
       return {
         detail: resources.map((entry) => {

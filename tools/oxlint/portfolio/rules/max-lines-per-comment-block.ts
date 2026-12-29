@@ -20,12 +20,6 @@ type Block = {
   start: number;
 };
 
-interface CommentBudgets {
-  maxLines?: number;
-  maxLinesPerFunction?: number;
-  maxLinesPerModule?: number;
-}
-
 /**
  * Count the lines a reader sees, delimiters excluded.
  *
@@ -37,8 +31,8 @@ function proseLines(comment: ESTree.Comment): number {
 }
 
 /** Group consecutive comments into one block: only whitespace between them reads as one paragraph. */
-function groupComments(comments: readonly ESTree.Comment[], text: string): Block[] {
-  const blocks: Block[] = [];
+function groupComments(comments: ReadonlyArray<ESTree.Comment>, text: string): Array<Block> {
+  const blocks: Array<Block> = [];
 
   for (const comment of comments) {
     const lines = proseLines(comment);
@@ -126,12 +120,19 @@ export const maxLinesPerCommentBlockRule = defineRule({
       FunctionDeclaration: note,
       MethodDefinition: note,
       "Program:exit"(node) {
-        // SAFETY: meta.schema limite la première option à ces champs entiers.
-        const budgets = (context.options[0] ?? {}) as CommentBudgets;
+        const [options] = context.options;
+        const limit = (name: string, fallback: number) => {
+          const value =
+            typeof options === "object" && options !== null && !Array.isArray(options)
+              ? options[name]
+              : undefined;
+
+          return typeof value === "number" ? value : fallback;
+        };
         const limits = {
-          default: budgets.maxLines ?? DEFAULT_MAX_LINES,
-          function: budgets.maxLinesPerFunction ?? DEFAULT_MAX_LINES_PER_FUNCTION,
-          module: budgets.maxLinesPerModule ?? DEFAULT_MAX_LINES_PER_MODULE,
+          default: limit("maxLines", DEFAULT_MAX_LINES),
+          function: limit("maxLinesPerFunction", DEFAULT_MAX_LINES_PER_FUNCTION),
+          module: limit("maxLinesPerModule", DEFAULT_MAX_LINES_PER_MODULE),
         };
         const text = context.sourceCode.getText();
         const firstStatement =

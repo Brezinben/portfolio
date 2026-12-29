@@ -8,9 +8,9 @@ import { windowTop } from "../suggest.ts";
 
 // Ce que les propositions gardent dans l'état du composant.
 export interface SuggestionsState {
-  commands: string[];
+  commands: Array<string>;
   recallAt: number;
-  sugg: string[];
+  sugg: Array<string>;
   suggAt: number;
   suggFrag: string;
   // La liste vient d'être calculée par une frappe, et non déplacée par une flèche. Seule

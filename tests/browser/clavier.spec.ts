@@ -52,9 +52,7 @@ test("should keep the focus on the log handle while it resizes", async ({ page }
   const cli = page.locator("#cli");
 
   for (const _ of Array.from({ length: 6 })) {
-    // oxlint-disable-next-line no-await-in-loop
     await cli.fill("xyzzy");
-    // oxlint-disable-next-line no-await-in-loop
     await cli.press("Enter");
   }
 
@@ -97,12 +95,10 @@ test("should move the focus on every Tab in the options under reduced motion", a
   await page.getByRole("button", { name: "options" }).click();
 
   const dialog = page.getByRole("dialog", { name: "Options d'affichage" }),
-    seen: string[] = [];
+    seen: Array<string> = [];
 
   for (const _ of Array.from({ length: 12 })) {
-    // oxlint-disable-next-line no-await-in-loop
     await dialog.press("Tab");
-    // oxlint-disable-next-line no-await-in-loop
     const label = await page.evaluate(() => {
       return document.activeElement?.textContent?.trim() ?? "";
     });

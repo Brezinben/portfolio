@@ -82,7 +82,7 @@ const ROOT = fileURLToPath(new URL("../", import.meta.url)),
     { dir: "slime", prefix: "slime" },
     { dir: "cube", prefix: "cube" },
     { dir: "pingouin", prefix: "peng" },
-  ],
+  ] as const,
   // La 404 est servie sur une adresse quelconque : elle écrit des chemins absolus, là où
   // index.html les écrit relatifs. Le plan, lui, ne connaît que la forme relative.
   LEADING_SLASH = /^\//u,
@@ -113,9 +113,7 @@ const ROOT = fileURLToPath(new URL("../", import.meta.url)),
   MINIFY = { collapseWhitespace: true, minifyCSS: true, removeComments: true },
   // Le code d'erreur de Node n'est pas dans le type Error : on le rétrécit plutôt que de
   // l'affirmer. TypeScript impose « unknown » sur un catch ; deviner une forme avant de la vérifier écrirait moins sûr que ce code.
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters
   errorCode = (error: unknown): string | undefined => {
-    // oxlint-disable-next-line anti-slop/no-runtime-typeof
     return error instanceof Error && "code" in error && typeof error.code === "string"
       ? error.code
       : undefined;
@@ -246,7 +244,7 @@ const unfilter = (filter: number, value: number, around: Around) => {
       throw new Error(`${file} n'est pas un PNG 8 bits RGBA non entrelacé`);
     }
 
-    const parts: Buffer[] = [];
+    const parts: Array<Buffer> = [];
     let cursor = 8;
 
     while (cursor < bytes.length) {
@@ -319,7 +317,7 @@ const unfilter = (filter: number, value: number, around: Around) => {
   },
   // Les feuilles s'empilent, une par bande, dans l'ordre reçu. Les plus étroites laissent du
   // vide à droite : le CSS ne s'y rend jamais, il s'arrête au nombre de cases de son état.
-  mergeSheets = async (files: string[]) => {
+  mergeSheets = async (files: Array<string>) => {
     const sheets = await Promise.all(
         files.map(async (file) => {
           return readSheet(file, await readFile(join(SOURCE, file)));
@@ -420,7 +418,7 @@ const unfilter = (filter: number, value: number, around: Around) => {
     return { bands, sizes };
   },
   // Le texte plié est une page ou une feuille de style : seules les règles comptent.
-  foldPage = (text: string, plan: SheetPlan, dirs: string[]) => {
+  foldPage = (text: string, plan: SheetPlan, dirs: Array<keyof typeof BASE_RULE>) => {
     let seen = 0;
 
     // Le balayage est plus large que le pliage : il prend toute adresse de feuille, la règle
@@ -452,19 +450,14 @@ const unfilter = (filter: number, value: number, around: Around) => {
 
     return dirs.reduce((carry, dir) => {
       const size = plan.sizes.get(dir),
-        // SAFETY: « dir » vient de FORMS, dont les trois noms sont exactement les clefs de
-        // BASE_RULE. Une forme ajoutée sans sa règle de base ne compilerait pas.
-        next = carry.replace(
-          BASE_RULE[dir as keyof typeof BASE_RULE],
-          (_rule: string, head: string, indent: string) => {
-            return `${head}${indent}background-image: url("${root}${sheetsOf(dir)}");\n${
-              // Seule la forme par défaut pose la position de départ. Un « background-position »
-              // sur une règle d'attribut écraserait le « background-position-y » des règles
-              // d'état, moins spécifiques : toutes les bandes retomberaient sur la première.
-              dir === "slime" ? `${indent}background-position: 0 0;\n` : ""
-            }${indent}background-size: ${size?.width ?? 0}px ${size?.height ?? 0}px;\n`;
-          },
-        );
+        next = carry.replace(BASE_RULE[dir], (_rule: string, head: string, indent: string) => {
+          return `${head}${indent}background-image: url("${root}${sheetsOf(dir)}");\n${
+            // Seule la forme par défaut pose la position de départ. Un « background-position »
+            // sur une règle d'attribut écraserait le « background-position-y » des règles
+            // d'état, moins spécifiques : toutes les bandes retomberaient sur la première.
+            dir === "slime" ? `${indent}background-position: 0 0;\n` : ""
+          }${indent}background-size: ${size?.width ?? 0}px ${size?.height ?? 0}px;\n`;
+        });
 
       if (next === carry) {
         throw new Error(`La règle de base de ${dir} ne porte plus « background-position: 0 0 »`);
@@ -564,7 +557,7 @@ const unfilter = (filter: number, value: number, around: Around) => {
     await writeFile(target, JSON.stringify(parsed));
     await utimes(target, atime, mtime);
   },
-  walk = async (dir: string): Promise<string[]> => {
+  walk = async (dir: string): Promise<Array<string>> => {
     const entries = await readdir(dir, { withFileTypes: true }),
       found = await Promise.all(
         entries.map(async (entry) => {

@@ -284,6 +284,7 @@ export const mascotSlice = () => {
       }
 
       node.className = "slime";
+      // oxlint-disable-next-line typescript/no-meaningless-void-operator -- la lecture force le recalcul qui relance l'animation
       void node.offsetWidth;
       node.className = `slime slime--${state}`;
       this.mascotState = state;

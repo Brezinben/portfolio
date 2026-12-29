@@ -2,6 +2,7 @@
 // un agent qui suit le sitemap ne doivent pas trouver deux sites différents.
 
 import assert from "node:assert/strict";
+import content from "../../src/content.json" with { type: "json" };
 import { fileURLToPath } from "node:url";
 import { it } from "node:test";
 import { readFileSync } from "node:fs";
@@ -162,23 +163,15 @@ it("should copy the terminal version colors into the eight themes of the other p
 // sans ce test, la page dériverait en silence au prochain changement de contenu. Le contenu
 // complet servi aux agents est une seconde copie, tenue par la même mesure.
 it("should carry all of content.json in the text version and in the full content", () => {
-  // SAFETY: content.json est un artefact du dépôt, versionné à côté de ce test, et son
-  // schéma est tenu par tests/unit/content.test.ts. Seules trois clés sont lues ici.
-  const contenu = JSON.parse(read("content.json")) as {
-    stack: { kids: string[] }[];
-    techNotes: Record<string, { note: string; where: string }>;
-    timeline: { org: string }[];
-  };
-
   assert.deepEqual(
-    Object.keys(contenu.techNotes).filter((valeur) => {
+    Object.keys(content.techNotes).filter((valeur) => {
       return absent(valeur);
     }),
     [],
     "some tech notes are missing",
   );
   assert.deepEqual(
-    contenu.stack
+    content.stack
       .flatMap((groupe) => {
         return groupe.kids;
       })
@@ -189,7 +182,7 @@ it("should carry all of content.json in the text version and in the full content
     "some stack technologies are missing",
   );
   assert.deepEqual(
-    contenu.timeline
+    content.timeline
       .map((entree) => {
         return entree.org;
       })
@@ -212,26 +205,18 @@ const flat = (text: string) => {
 // Le texte des fiches et de la frise se recopie dans deux fichiers. Les noms seuls ne
 // suffisent pas : une note corrigée d'un côté seulement publierait deux faits différents.
 it("should carry the same notes, places and contact in every copy", () => {
-  // SAFETY: content.json est un artefact du dépôt, versionné à côté de ce test, et son
-  // schéma est tenu par tests/unit/content.test.ts. Seules ces clés sont lues ici.
-  const contenu = JSON.parse(read("content.json")) as {
-      cursus: { kind: string; note: string; org: string; role: string; url?: string }[];
-      profile: { email: string };
-      techNotes: Record<string, { note: string; where: string }>;
-      timeline: { detail: string | null; note: string; role: string }[];
-    },
-    copies = [
+  const copies = [
       ["texte.html", flat(texte)],
       ["llms-full.txt", flat(llmsFull)],
     ] as const,
     facts = [
-      contenu.profile.email,
-      ...Object.values(contenu.techNotes).flatMap((entry) => {
+      content.profile.email,
+      ...Object.values(content.techNotes).flatMap((entry) => {
         return [entry.where, entry.note];
       }),
       // Une mission qui a sa fiche se lit dans la fiche : la frise ne se recopie que pour
       // les autres.
-      ...contenu.timeline
+      ...content.timeline
         .filter((entry) => {
           return entry.detail === null;
         })
@@ -239,7 +224,7 @@ it("should carry the same notes, places and contact in every copy", () => {
           return [entry.role, entry.note];
         }),
       // La version texte garde ses abréviations : l'intitulé se compare sans balises.
-      ...contenu.cursus.flatMap((entry) => {
+      ...content.cursus.flatMap((entry) => {
         return [entry.org, entry.role, entry.note, ...(entry.url ? [entry.url] : [])];
       }),
     ].map((fact) => {
@@ -256,7 +241,7 @@ it("should carry the same notes, places and contact in every copy", () => {
     );
   }
 
-  assert.ok(llms.includes(contenu.profile.email), "llms.txt gives another contact");
+  assert.ok(llms.includes(content.profile.email), "llms.txt gives another contact");
 });
 
 // Un marqueur « À COMPLÉTER » ne part jamais en ligne.
@@ -266,25 +251,51 @@ it("should publish no placeholder", () => {
   }
 });
 
+const personOf = (html: string): object => {
+  const bloc = /<script type="application\/ld\+json">(?<json>[\s\S]+?)<\/script>/u.exec(html)
+      ?.groups?.json,
+    personne: unknown = JSON.parse(bloc ?? "{}");
+
+  assert.ok(typeof personne === "object" && personne !== null);
+
+  return personne;
+};
+
+interface Credential {
+  name: string;
+  recognizedBy: { name: string };
+  url: string;
+}
+
+// Un diplôme n'a ni organisme ni lien : seules les certifications passent.
+const isCredential = (value: unknown): value is Credential => {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    "name" in value &&
+    typeof value.name === "string" &&
+    "url" in value &&
+    typeof value.url === "string" &&
+    "recognizedBy" in value &&
+    typeof value.recognizedBy === "object" &&
+    value.recognizedBy !== null &&
+    "name" in value.recognizedBy &&
+    typeof value.recognizedBy.name === "string"
+  );
+};
+
 // Le JSON-LD est écrit en dur dans la page. Une certification ajoutée au cursus sans lui
 // resterait invisible pour les moteurs de recherche.
 it("should declare every certification in the JSON-LD of the page", () => {
-  // SAFETY: index.html et content.json sont versionnés à côté de ce test. Seules ces clés
-  // sont lues ici.
-  const bloc = /<script type="application\/ld\+json">(?<json>[\s\S]+?)<\/script>/u.exec(
-      read("index.html"),
-    )?.groups?.json,
-    personne = JSON.parse(bloc ?? "{}") as {
-      hasCredential?: { name: string; recognizedBy?: { name: string }; url?: string }[];
-    },
-    contenu = JSON.parse(read("content.json")) as {
-      cursus: { kind: string; org: string; role: string; url?: string | null }[];
-    },
-    declarees = (personne.hasCredential ?? []).map((credential) => {
-      return [credential.name, credential.recognizedBy?.name, credential.url];
-    });
+  const personne = personOf(read("index.html"));
 
-  for (const entry of contenu.cursus.filter((step) => {
+  assert.ok("hasCredential" in personne && Array.isArray(personne.hasCredential));
+
+  const declarees = personne.hasCredential.filter(isCredential).map((credential) => {
+    return [credential.name, credential.recognizedBy.name, credential.url];
+  });
+
+  for (const entry of content.cursus.filter((step) => {
     return step.kind === "certification";
   })) {
     assert.deepEqual(
@@ -300,11 +311,9 @@ it("should declare every certification in the JSON-LD of the page", () => {
 // Le blog relie ses articles à cette fiche par cet @id exact. Le changer casse le lien entre les
 // deux sites.
 it("should give the Person of the page the @id the blog points to", () => {
-  // SAFETY: index.html est versionné à côté de ce test. Seule la clé @id est lue ici.
-  const bloc = /<script type="application\/ld\+json">(?<json>[\s\S]+?)<\/script>/u.exec(
-      read("index.html"),
-    )?.groups?.json,
-    personne = JSON.parse(bloc ?? "{}") as { "@id"?: string };
+  const personne = personOf(read("index.html"));
+
+  assert.ok("@id" in personne);
 
   assert.equal(personne["@id"], "https://me.brezinben.dpdns.org/#person");
 });

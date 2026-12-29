@@ -19,8 +19,8 @@ network and no real clock.
 
 A test waits for a signal: the operation itself, an event, or a locator assertion. A fixed sleep
 (`setTimeout`, `page.waitForTimeout`), a retry or a raised timeout lets a test pass without
-proof, and oxlint refuses them (landmines, config in `.oxlintrc.jsonc`). The baseline override
-in `.oxlintrc.jsonc` only shrinks: remove a file from it once its last fixed sleep is gone.
+proof, and oxlint refuses them (landmines, config in `oxlint.config.ts`). The baseline override
+in `oxlint.config.ts` only shrinks: remove a file from it once its last fixed sleep is gone.
 
 ## Coverage
 

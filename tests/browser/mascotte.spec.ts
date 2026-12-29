@@ -25,7 +25,7 @@ const boot = async (page: Page) => {
   },
   // Les feuilles sont lourdes : on ne tire que celle qu'on montre.
   watchSheets = (page: Page) => {
-    const asked: string[] = [];
+    const asked: Array<string> = [];
 
     page.on("request", (request) => {
       if (request.url().includes("/sprites/")) {

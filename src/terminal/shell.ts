@@ -4,7 +4,7 @@
 // 1. Aucune tranche ne porte d'accesseur, pour que app.ts reste le seul fichier où vivent
 //    les valeurs lues par le balisage. L'ADR 0002 l'exige.
 // 2. Ce fichier n'importe que des types, en forme longue « import type » : le
-//    spécificateur en ligne créerait un cycle d'exécution invisible ailleurs, que tient la règle dédiée de .oxlintrc.jsonc.
+//    spécificateur en ligne créerait un cycle d'exécution invisible ailleurs, que tient la règle dédiée de oxlint.config.ts.
 
 import type { AchievementsApi, AchievementsState } from "./achievements/slice.ts";
 import type { AskApi, AskState } from "./ask/slice.ts";
@@ -41,16 +41,16 @@ export interface Shared {
   anim: boolean;
   booting: boolean;
   current: Section;
-  details: Section[];
+  details: Array<Section>;
   goSection(id: string, options?: { push?: boolean; via?: TrackSource }): void;
   navClick(event: MouseEvent, id: string): void;
   // Les deux accesseurs de la recherche globale. Ils vivent dans app.ts : aucune tranche n'en
   // porte, et une tranche qui les recalculerait classerait l'index une seconde fois.
   globalGhost: string;
-  globalHits: GlobalEntry[];
+  globalHits: Array<GlobalEntry>;
   input: string;
-  journal: Line[];
-  missions: { id: string; state?: string }[];
+  journal: Array<Line>;
+  missions: Array<{ id: string; state?: string }>;
   // Vrai tant qu'une des trois modales est ouverte : le reste de la page devient inerte.
   modalOpen: boolean;
   logH: number;
@@ -62,8 +62,8 @@ export interface Shared {
   radioStop(): void;
   reduced: boolean;
   section: string;
-  sections: Section[];
-  shareTargets: string[];
+  sections: Array<Section>;
+  shareTargets: Array<string>;
   shortcuts: boolean;
   skipBoot(): boolean;
   // « typed » distingue une commande tapée d'une commande lancée à la souris : le succès de

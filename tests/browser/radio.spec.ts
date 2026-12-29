@@ -250,7 +250,7 @@ test("should stop the render loop when animation is off", async ({ page }) => {
 // Le code de la radio ne part pas au premier chargement : peu de visiteurs taperont la
 // commande. Il arrive par import dynamique, une fois, au moment où elle est tapée.
 test("should download the radio chunk only when the command is typed", async ({ page }) => {
-  const pulled: string[] = [];
+  const pulled: Array<string> = [];
 
   page.on("request", (request) => {
     return pulled.push(request.url());
@@ -281,17 +281,13 @@ test("should download the radio chunk only when the command is typed", async ({ 
 // sans recharger — huit démarrages dépassaient la limite de temps en intégration.
 test("should paint the bars from the theme accent on every theme", async ({ page }) => {
   const cli = await open(page),
-    painted: string[] = [];
+    painted: Array<string> = [];
 
   for (const theme of THEMES) {
-    // oxlint-disable-next-line no-await-in-loop
     await cli.fill(`theme ${theme}`);
-    // oxlint-disable-next-line no-await-in-loop
     await cli.press("Enter");
-    // oxlint-disable-next-line no-await-in-loop
     await expect(page.locator(".tm")).toHaveAttribute("data-theme", theme);
 
-    // oxlint-disable-next-line no-await-in-loop
     const paint = await page
       .locator("[data-radio-bar] u")
       .first()

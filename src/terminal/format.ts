@@ -15,11 +15,10 @@ export interface Banner {
 }
 
 // Ce que la coquille rend au balisage : trois formes, comme en sortie de l'interpréteur, mais
-// le bandeau y est un objet. « ShapedLine » et « shaped » viennent du glossaire (CONTEXT.md), qui prime sur la règle bannissant « shape ».
-/* oxlint-disable anti-slop/no-shape-in-symbol-names */
+// le bandeau y est un objet.
 export type ShapedLine =
   | { banner: Banner; text: string; tone: Tone }
-  | { pad: string; tokens: { c: Tone; t: string; w: string }[] }
+  | { pad: string; tokens: Array<{ c: Tone; t: string; w: string }> }
   | {
       letterSpacing: string;
       marker: string;
@@ -30,19 +29,18 @@ export type ShapedLine =
       tone: Tone;
       weight: string;
     };
-/* eslint-enable anti-slop/no-shape-in-symbol-names */
 
 // Tout ce dont on sait mesurer la longueur imprimée : une ligne de journal, une ligne de
 // contenu, ou une ligne déjà mise en forme.
 export interface Printable {
   t?: string;
   text?: string;
-  tokens?: { t: string }[];
+  tokens?: Array<{ t: string }>;
 }
 
 // Le volet de sortie d'une section : un titre et des paires clé/valeur colorées.
 export interface RawOut {
-  lines?: (number | string)[][];
+  lines?: Array<Array<number | string>>;
   title?: string;
 }
 
@@ -54,7 +52,7 @@ export interface RawSection {
   dot?: string;
   id: string;
   label: string;
-  lines?: ContentLine[];
+  lines?: Array<ContentLine>;
   out?: RawOut;
   parent?: string;
   state?: string;
@@ -118,8 +116,8 @@ const dots = (word: string) => {
 // Le bandeau est dessiné en box-shadow, comme la mascotte : aucune image, aucun
 // caractère. Valeurs figées du canvas : pixel de 5 px, point de 4 px.
 const BANNER_PX = 5;
-const pixels = (rows: string[], colour: string) => {
-  const shadows: string[] = [];
+const pixels = (rows: Array<string>, colour: string) => {
+  const shadows: Array<string> = [];
 
   rows.forEach((row, y) => {
     [...row].forEach((character, x) => {
@@ -132,7 +130,6 @@ const pixels = (rows: string[], colour: string) => {
   return shadows.join(",");
 };
 
-/* oxlint-disable anti-slop/no-shape-in-symbol-names -- terme du glossaire, voir ShapedLine */
 const banner = (shaped: { banner: string; text: string }): Banner => {
   const rows = dots(shaped.banner);
 
@@ -152,7 +149,7 @@ const banner = (shaped: { banner: string; text: string }): Banner => {
 };
 
 // Ce qu'une sortie a réellement imprimé, jetons compris.
-export const printed = (lines: Printable[]) => {
+export const printed = (lines: Array<Printable>) => {
   return lines.reduce((total: number, entry: Printable) => {
     const text = entry.tokens
       ? entry.tokens
@@ -180,11 +177,10 @@ const line = (raw: ContentLine): ShapedLine => {
 
   return shaped;
 };
-/* eslint-enable anti-slop/no-shape-in-symbol-names */
 
 const outPane = (out: RawOut | undefined) => {
   return {
-    lines: (out?.lines ?? []).map((row: (number | string)[]) => {
+    lines: (out?.lines ?? []).map((row: Array<number | string>) => {
       return {
         k: row[0],
         kc: safeTone(String(row[2] ?? ""), "fg2"),

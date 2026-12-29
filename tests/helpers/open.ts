@@ -11,7 +11,6 @@ export const spyOpen = async (page: Page) => {
         root.dataset.opened = [root.dataset.opened, String(url)].filter(Boolean).join("\n");
 
         // Le contrat de window.open rend « null » quand rien ne s'ouvre.
-        // oxlint-disable-next-line unicorn/no-null
         return null;
       };
     });

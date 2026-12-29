@@ -178,7 +178,7 @@ for (const [answer, sent] of [
   ["oui", 1],
 ] as const) {
   test(`should send ${sent} request on « ${answer} »`, async ({ page }) => {
-    const counted: string[] = [];
+    const counted: Array<string> = [];
 
     await page.route("**/count.js", (route) => {
       return route.abort();
