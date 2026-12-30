@@ -40,6 +40,7 @@ export type Effect =
   | { type: "share"; kind: string; url: string }
   | { type: "shareMenu" }
   | { type: "state"; patch: { jokeIndex?: number; pending?: undefined } }
+  | { type: "surprise" }
   | { type: "theme"; name: string }
   | { type: "track"; event: string; props: Record<string, TrackValue> }
   | { type: "navigate"; id: string };

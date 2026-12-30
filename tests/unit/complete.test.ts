@@ -38,12 +38,12 @@ it("should return every match instead of truncating the list", () => {
 });
 
 it("should keep the slash prefix in the suggestion", () => {
-  assert.deepEqual(candidates("/su", CONTEXT).hits, ["/sudo"]);
+  assert.deepEqual(candidates("/su", CONTEXT).hits, ["/sudo", "/surprise-me"]);
   assert.deepEqual(candidates("/su", CONTEXT).frag, "/su");
 });
 
 it("should accept the colon like the slash", () => {
-  assert.deepEqual(candidates(":su", CONTEXT).hits, ["/sudo"]);
+  assert.deepEqual(candidates(":su", CONTEXT).hits, ["/sudo", "/surprise-me"]);
 });
 
 // Au second mot, seul le vocabulaire de la commande a du sens. Cinq sous-commandes claires

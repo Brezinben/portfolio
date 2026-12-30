@@ -1,0 +1,225 @@
+// La scène 3D assemblée. Elle lit la partie, la dessine, et ne la modifie jamais.
+
+import {
+  HalfFloatType,
+  NeutralToneMapping,
+  PCFSoftShadowMap,
+  PMREMGenerator,
+  Scene,
+  Vector2,
+  WebGLRenderTarget,
+  WebGLRenderer,
+} from "three";
+import { type Burst, Crumbs } from "./crumbs.ts";
+import type { Cell, Item, Piece } from "../../pieces.ts";
+import { Ground, type Land } from "./ground.ts";
+import {
+  type Look,
+  bodyMaterial,
+  createLook,
+  glassMaterial,
+  outlineMaterial,
+} from "./materials.ts";
+import { type Models, loadModels, refineModels } from "./models.ts";
+import { Actors } from "./actors.ts";
+import { Batches } from "./batches.ts";
+import type { Board } from "../../engine.ts";
+import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
+import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
+import { Overlay } from "./overlay.ts";
+import type { Preview } from "../../hand.ts";
+import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
+import { View } from "./view.ts";
+import { takePortraits } from "./portraits.ts";
+
+const ARROWS = "fleches",
+  HALO = { radius: 0.35, strength: 0.5, threshold: 0.92 };
+
+export interface Frame {
+  arrows: boolean;
+  board: Board;
+  cursor: Cell | undefined;
+  grid: boolean;
+  // Le temps écoulé depuis le dernier pas du moteur.
+  lead: number;
+  preview: Preview;
+  // Le temps écoulé depuis la dernière image.
+  seconds: number;
+}
+
+export interface StageStyle {
+  // De 0, aucun mouvement, à 1, tous.
+  motion: number;
+  night: boolean;
+  // Vrai : le halo, et tous les pixels de l'écran.
+  rich: boolean;
+  theme: string;
+}
+
+export class Stage {
+  portraits: ReadonlyMap<string, string> = new Map();
+  readonly view: View;
+  readonly #actors: Actors;
+  readonly #batches: Batches;
+  readonly #canvas: HTMLCanvasElement;
+  readonly #composer: EffectComposer;
+  readonly #crumbs: Crumbs;
+  readonly #ground: Ground;
+  readonly #halo: UnrealBloomPass;
+  readonly #look: Look;
+  readonly #models: Models;
+  #now = 0;
+  readonly #overlay: Overlay;
+  readonly #renderer: WebGLRenderer;
+  readonly #scene = new Scene();
+  #size = "";
+  #style: StageStyle = { motion: 1, night: true, rich: true, theme: "dark" };
+
+  private constructor(canvas: HTMLCanvasElement, renderer: WebGLRenderer, models: Models) {
+    this.#canvas = canvas;
+    this.#renderer = renderer;
+    this.#look = createLook(models.paints);
+    this.#models = models;
+    this.view = new View(canvas);
+    this.#batches = new Batches(this.#scene, models, {
+      glass: glassMaterial(models.paints),
+      material: bodyMaterial(this.#look),
+      outline: outlineMaterial(),
+    });
+    this.#actors = new Actors(this.#batches, models);
+    this.#crumbs = new Crumbs(this.#scene);
+    this.#ground = new Ground(this.#scene, models);
+    this.#overlay = new Overlay(this.#scene, models, { look: this.#look, signs: this.#batches });
+    this.#scene.environment = new PMREMGenerator(renderer).fromScene(
+      new RoomEnvironment(),
+      0.04,
+    ).texture;
+    this.#scene.environmentIntensity = 0.25;
+    this.#composer = new EffectComposer(
+      renderer,
+      new WebGLRenderTarget(4, 4, { samples: 4, type: HalfFloatType }),
+    );
+    this.#halo = new UnrealBloomPass(new Vector2(4, 4), HALO.strength, HALO.radius, HALO.threshold);
+    this.#composer.addPass(new RenderPass(this.#scene, this.view.camera));
+    this.#composer.addPass(this.#halo);
+    this.#composer.addPass(new OutputPass());
+  }
+
+  static async open(canvas: HTMLCanvasElement, modelsUrl: string): Promise<Stage> {
+    const renderer = new WebGLRenderer({
+      antialias: true,
+      canvas,
+      powerPreference: "high-performance",
+    });
+
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = PCFSoftShadowMap;
+    renderer.toneMapping = NeutralToneMapping;
+
+    const models = await loadModels(modelsUrl),
+      stage = new Stage(canvas, renderer, models);
+
+    stage.portraits = await takePortraits(models, {
+      body: bodyMaterial(createLook(models.paints)),
+      glass: glassMaterial(models.paints),
+      outline: outlineMaterial(),
+      renderer,
+    });
+
+    return stage;
+  }
+
+  dress(style: StageStyle): void {
+    this.#style = style;
+    this.#actors.motion = style.motion;
+    this.#crumbs.motion = style.motion;
+    this.#ground.paint(style.theme);
+  }
+
+  shape(land: Land): void {
+    this.#ground.reshape(land, this.#now);
+  }
+
+  burst(burst: Burst): void {
+    this.#crumbs.burst(burst);
+  }
+
+  bump(piece: Piece): void {
+    this.#actors.bump(piece);
+  }
+
+  taste(item: Item): void {
+    this.#actors.taste(item);
+  }
+
+  draw({ arrows, board, cursor, grid, lead, preview, seconds }: Frame): void {
+    const { motion, rich } = this.#style;
+
+    this.#now += seconds;
+    this.#resize();
+    this.view.follow(seconds, motion);
+    this.#dusk(seconds);
+    this.#ground.followView(this.view);
+    this.#ground.showGrid(grid ? 1 : 0);
+
+    if (arrows) {
+      this.#batches.hidden.delete(ARROWS);
+    } else {
+      this.#batches.hidden.add(ARROWS);
+    }
+
+    this.#batches.begin();
+    this.#ground.draw(this.#batches, this.#now, motion);
+    this.#actors.draw(board, this.#now, motion > 0 ? lead : 0);
+    this.#overlay.draw(preview, cursor, motion > 0 ? this.#now : 0);
+    this.#batches.end();
+    this.#crumbs.draw(seconds);
+
+    if (rich && this.#look.night.value > 0.02) {
+      this.#halo.strength = HALO.strength * this.#look.night.value;
+      this.#composer.render(seconds);
+    } else {
+      this.#renderer.render(this.#scene, this.view.camera);
+    }
+  }
+
+  // Une finesse meilleure remplace les géométries en pleine partie.
+  async refine(modelsUrl: string): Promise<void> {
+    refineModels(this.#models, await loadModels(modelsUrl, this.#models.paints));
+  }
+
+  dispose(): void {
+    this.#composer.dispose();
+    this.#renderer.dispose();
+    this.#renderer.forceContextLoss();
+  }
+
+  // La nuit tombe en douceur, sauf quand le joueur refuse le mouvement.
+  #dusk(seconds: number): void {
+    const { motion, night } = this.#style,
+      goal = night ? 1 : 0,
+      now = this.#look.night.value,
+      next = motion > 0 ? now + (goal - now) * (1 - Math.exp(-seconds * 3)) : goal;
+
+    this.#look.night.value = Math.abs(goal - next) < 0.004 ? goal : next;
+    this.#ground.light(this.#renderer, this.#look.night.value);
+  }
+
+  #resize(): void {
+    const { clientHeight, clientWidth } = this.#canvas,
+      ratio = Math.min(devicePixelRatio, this.#style.rich ? 1.75 : 1),
+      size = `${clientWidth} ${clientHeight} ${ratio}`;
+
+    if (size === this.#size) {
+      return;
+    }
+
+    this.#size = size;
+    this.#renderer.setPixelRatio(ratio);
+    this.#renderer.setSize(clientWidth, clientHeight, false);
+    this.#composer.setPixelRatio(ratio);
+    this.#composer.setSize(clientWidth, clientHeight);
+  }
+}

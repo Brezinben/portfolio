@@ -46,6 +46,7 @@ const HINTS = {
     "/radio": "une musique fabriquée par une seed",
     "/slime": "commande le slime",
     "/sudo": "non.",
+    "/surprise-me": "une île, un jeu, un token à la fois",
     "/vim": "le piège classique",
     "?": "la liste des commandes",
     ask: "cherche dans le texte du site",

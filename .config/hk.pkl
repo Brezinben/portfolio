@@ -20,7 +20,10 @@ local per_file = new Mapping<String, Step> {
   ["merge_conflict"] = Builtins.check_merge_conflict
   ["case_conflict"] = Builtins.check_case_conflict
   ["private_key"] = Builtins.detect_private_key
-  ["large_files"] = Builtins.check_added_large_files
+  // Les modèles 3D du jeu pèsent peu une fois compressés, et « budget.spec.ts » borne ce qui part.
+  ["large_files"] = (Builtins.check_added_large_files) {
+    exclude = "src/assets/game/models-*.glb"
+  }
   ["trailing_whitespace"] = Builtins.trailing_whitespace
   ["newlines"] = Builtins.newlines
   ["mise"] = Builtins.mise

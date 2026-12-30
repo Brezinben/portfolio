@@ -142,6 +142,21 @@ const isRawContent = (value: unknown): value is RawContent => {
   );
 };
 
+const GAME_HASH = "#jeu",
+  // La construction pose l'empreinte des fichiers dans ces adresses.
+  GAME_ASSETS = {
+    font: "assets/fonts/outfit.woff2",
+    models: {
+      fine: "assets/game/models-fine.glb",
+      light: "assets/game/models-light.glb",
+      medium: "assets/game/models-medium.glb",
+    },
+    styles: "assets/game/game.css",
+  },
+  hasWebGl2 = () => {
+    return document.createElement("canvas").getContext("webgl2") !== null;
+  };
+
 type EffectByType = { [K in Effect["type"]]: Extract<Effect, { type: K }> };
 
 // Un gestionnaire par genre d'effet : la clé et l'effet reçu vont ensemble.
@@ -197,6 +212,11 @@ interface State
   out: boolean;
   power: "boot" | "fade" | "off" | "on";
   profileEmail: string;
+  // Le jeu couvre la page. Il s'ouvre après un aller-retour réseau : ce drapeau dit aussi si le
+  // visiteur l'attend encore.
+  gameOpen: boolean;
+  // Une fonction, pas l'objet du jeu : Alpine enveloppe un objet, et ses champs privés cassent.
+  gameClose: (() => void) | undefined;
   // La tranche de la radio arrive par import dynamique : ce drapeau dit si elle a rejoint
   // le composant, et « radioOn » ne peut valoir vrai qu'après.
   radioLoaded: boolean;
@@ -348,6 +368,8 @@ document.addEventListener("alpine:init", () => {
       pending: undefined,
       power: "boot",
       profileEmail: "",
+      gameClose: undefined,
+      gameOpen: false,
       radioAudio: "muet",
       radioBars: [],
       radioClock: "0:00",
@@ -444,7 +466,7 @@ document.addEventListener("alpine:init", () => {
       },
 
       get modalOpen(): boolean {
-        return this.optsOpen || this.achievementsOpen || this.globalOpen;
+        return this.optsOpen || this.achievementsOpen || this.globalOpen || this.gameOpen;
       },
 
       // La stack s'arme à la première validation, puis suit le focus. Avant l'armement,
@@ -647,6 +669,80 @@ document.addEventListener("alpine:init", () => {
         if (this.radioWanted) {
           this.radioOpen();
         }
+      },
+
+      // Le jeu ne part pas au premier chargement : son code et ses modèles pèsent plus que la page.
+      async gameBoot() {
+        if (this.gameOpen) {
+          return;
+        }
+
+        if (!hasWebGl2()) {
+          this.gameRefuse("Ce navigateur ne sait pas dessiner le jeu : il lui faut WebGL 2.");
+
+          return;
+        }
+
+        this.gameOpen = true;
+
+        if (globalThis.location.hash !== GAME_HASH) {
+          globalThis.history.pushState({}, "", GAME_HASH);
+        }
+
+        const host = document.createElement("div"),
+          theme: string = document.documentElement.dataset.theme ?? "dark";
+
+        document.body.append(host);
+
+        this.gameClose = () => {
+          host.remove();
+        };
+
+        try {
+          const { openGame } = await import("./game/screen/open.ts"),
+            game = await openGame(host, {
+              assets: GAME_ASSETS,
+              calm: this.reduced || !this.anim,
+              leave: () => {
+                this.gameLeave();
+              },
+              theme,
+            });
+
+          // Le visiteur a pu repartir pendant le téléchargement.
+          if (host.isConnected) {
+            this.gameClose = () => {
+              game.close();
+              host.remove();
+            };
+          } else {
+            game.close();
+          }
+        } catch {
+          if (host.isConnected) {
+            this.gameLeave();
+            this.gameRefuse("Le jeu ne répond pas. Vérifie ta connexion, puis recommence.");
+          }
+        }
+      },
+
+      gameRefuse(text: string) {
+        this.journal = [...this.journal, { c: "warn", m: "✗", mc: "warn", t: text }];
+      },
+
+      gameLeave() {
+        this.gameClose?.();
+        this.gameClose = undefined;
+        this.gameOpen = false;
+
+        if (globalThis.location.hash === GAME_HASH) {
+          globalThis.history.replaceState({}, "", `#${this.section}`);
+        }
+
+        // La saisie est inerte tant que la page n'a pas relu « modalOpen ».
+        this.$nextTick(() => {
+          this.$refs.cli?.focus({ preventScroll: true });
+        });
       },
 
       // Extinction façon CRT, puis la séquence de boot complète.
@@ -878,6 +974,10 @@ document.addEventListener("alpine:init", () => {
       },
 
       fromHash() {
+        if (this.gameOpen) {
+          this.gameLeave();
+        }
+
         const hash = globalThis.location.hash.slice(1),
           id = lookup(SECTION_ALIASES, hash) ?? hash,
           known = this.all.some((entry) => {
@@ -890,6 +990,10 @@ document.addEventListener("alpine:init", () => {
         }
 
         this.goSection(known ? id : "whoami", { push: false });
+
+        if (globalThis.location.hash === GAME_HASH) {
+          void this.gameBoot();
+        }
       },
 
       // Un clic modifié ou un autre bouton garde le comportement du lien : nouvel onglet,
@@ -1318,6 +1422,9 @@ document.addEventListener("alpine:init", () => {
           },
           state: (effect) => {
             Object.assign(this, effect.patch);
+          },
+          surprise: () => {
+            void this.gameBoot();
           },
           theme: (effect) => {
             this.setTheme(effect.name, "commande");

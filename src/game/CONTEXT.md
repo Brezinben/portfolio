@@ -1,12 +1,12 @@
 # Un token à la fois
 
-Les règles du jeu qu'ouvre `/surprise-me` : le plateau, les machines, les prix et les épreuves.
+Le jeu qu'ouvre `/surprise-me` : ses règles, puis son écran dans `screen/`.
 
-**Pur et à pas fixes.** Ces modules ignorent le DOM, three.js, l'horloge et le hasard. Le même
+**Les règles sont pures et à pas fixes.** Les modules de ce dossier ignorent le DOM, three.js, l'horloge et le hasard. Le même
 état donne toujours la même suite. C'est le troisième seam du projet.
 
-`src/game.ts` est la **façade** : l'affichage et les tests passent par cette porte. L'affichage
-lit l'état et appelle la façade pour le changer.
+Deux portes : `src/game.ts` pour les règles, `screen/open.ts` pour l'écran. L'écran lit la partie. Il la
+change par les fonctions de `session.ts` et de `hand.ts`, jamais en écrivant dedans.
 
 ## Language
 
@@ -80,6 +80,30 @@ _Avoid_: chemin, ligne, liaison.
 
 **Plan** (`plan`) :
 Des pièces écrites en texte, une case par signe. `plan.ts` donne l'alphabet.
+
+### Jouer
+
+**Partie** (`session`) :
+Tout ce qui dure d'une image à l'autre : le plateau, les tokens, les niveaux et les recherches. Elle
+avance par pas fixes, et la **sauvegarde** (`save`) l'écrit en texte.
+_Avoid_: état, monde, session du terminal.
+
+**Main** (`hand`) :
+Ce que le joueur tient et vise : un outil, une pièce soulevée ou le bout d'un tapis. La souris, le
+doigt et le clavier passent tous par elle.
+_Avoid_: curseur, sélection, inventaire.
+
+**Conseil** (`advice`) :
+La phrase qui dit quoi faire maintenant. Le jeu n'a pas d'autre tutoriel.
+_Avoid_: aide, astuce, tutoriel.
+
+**Geste** (`gesture`) :
+L'animation d'un modèle 3D, écrite dans le fichier 3D. Une machine à l'arrêt n'en joue aucun.
+_Avoid_: animation, mouvement (le mouvement est le réglage du joueur).
+
+**Finesse** :
+Le niveau de détail du fichier 3D : `light`, `medium`, `fine`. Les trois fichiers ont le même squelette.
+_Avoid_: qualité, résolution.
 
 ### Durer
 

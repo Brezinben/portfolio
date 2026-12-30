@@ -52,6 +52,7 @@ export const SLASH_ONLY = new Set([
   "coffee",
   "brezinben",
   "radio",
+  "surprise-me",
 ]);
 
 export const ALIASES = {

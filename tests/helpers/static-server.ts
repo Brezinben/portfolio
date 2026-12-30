@@ -14,6 +14,7 @@ const ROOT = resolve(
   ERROR_PAGE = "404.html",
   TYPES = {
     ".css": "text/css; charset=utf-8",
+    ".glb": "model/gltf-binary",
     ".html": "text/html; charset=utf-8",
     ".ico": "image/x-icon",
     ".js": "text/javascript; charset=utf-8",
@@ -26,7 +27,7 @@ const ROOT = resolve(
   },
   // Le budget de poids se mesure après compression. Sans ces types compressés ici, le test
   // du budget mesurerait deux à quatre fois le poids réel et ne voudrait plus rien dire.
-  COMPRESSIBLE = new Set([".css", ".html", ".js", ".json", ".svg", ".txt"]),
+  COMPRESSIBLE = new Set([".css", ".glb", ".html", ".js", ".json", ".svg", ".txt"]),
   // Une extension libre dans une table fermée : la table garde le type que l'inférence
   // lui donne, et l'appelant reçoit undefined quand l'extension n'y est pas.
   lookup = <V>(table: Readonly<Record<string, V>>, key: string): V | undefined => {

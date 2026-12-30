@@ -1,13 +1,14 @@
 // Les règles du jeu « Un token à la fois ».
 //
-// La façade : l'affichage et les tests passent par cette porte, jamais par un module de
-// « game/ ». Elle n'expose que ce qui a un consommateur.
+// La façade : la page et les tests passent par cette porte. Elle n'expose que ce qui a un
+// consommateur. L'écran du jeu, dans « game/screen/ », a sa propre porte : « open.ts ».
 export {
   type ChainKind,
   ISLANDS,
   type ItemKind,
   MACHINES,
   type PieceKind,
+  type PricedKind,
   RESEARCHES,
   RESEARCH_IDS,
   type ResearchId,
@@ -32,6 +33,21 @@ export {
   step,
 } from "./game/engine.ts";
 export { type Purse, layRoute, planRoute } from "./game/route.ts";
+export { type Session, advance, clickCore, newSession, research } from "./game/session.ts";
+export {
+  aimAt,
+  cancel,
+  confirm,
+  isOutlet,
+  lift,
+  newHand,
+  pick,
+  previewOf,
+  pull,
+  turnHand,
+} from "./game/hand.ts";
+export { advice } from "./game/advice.ts";
+export { type Settings, readSave, writeSave } from "./game/save.ts";
 export { buildPlan } from "./game/plan.ts";
 export { openTrial, readTrial, showSolution, startTrial, stopTrial } from "./game/trials.ts";
 export {

@@ -209,6 +209,16 @@ const COMMANDS = {
 
     return out(result.lines, [track("easter_egg", { nom: "slime" }), ...result.effects]);
   },
+  // Le jeu couvre la page et pèse plus qu'elle : l'interpréteur le demande, la coquille le charge.
+  "surprise-me": ({ out }) => {
+    return out(
+      [
+        info("surprise-me — une île t'attend. Le Modèle a faim."),
+        muted("échap lâche ce que tu tiens · « Options » ramène ici."),
+      ],
+      [track("easter_egg", { nom: "surprise-me" }), { type: "surprise" }],
+    );
+  },
   theme: ({ argument, context, out }) => {
     if (argument === "") {
       return out([offer("theme <nom>", context.themes)]);
