@@ -42,6 +42,7 @@ export {
   ghostsAshore,
   isEndingDue,
   newSession,
+  passTrial,
   research,
   retrainFactory,
   upgrade,
@@ -61,7 +62,16 @@ export {
 export { advice, lackText } from "./game/advice.ts";
 export { type Settings, readSave, writeSave } from "./game/save.ts";
 export { buildPlan } from "./game/plan.ts";
-export { openTrial, readTrial, showSolution, startTrial, stopTrial } from "./game/trials.ts";
+export {
+  advanceTrial,
+  isTrialOpen,
+  openTrial,
+  readTrial,
+  showSolution,
+  startTrial,
+  stopTrial,
+  worksiteOf,
+} from "./game/trials.ts";
 export {
   type Effects,
   type Game,

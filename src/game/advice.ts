@@ -18,7 +18,7 @@ import { short } from "./economy.ts";
 
 const REASONS: Record<Exclude<Refusal, "tooDear">, string> = {
     bridgeBend: "Un Pont se traverse tout droit.",
-    bridgeLocked: "Il faut un Pont pour croiser ce tapis. Une recherche le débloque.",
+    bridgeLocked: "Il faut un Pont pour croiser ce tapis, et tu n'en as pas.",
     diverted: "Ce tapis part déjà d'un autre côté.",
     facing: "Ces deux tapis se font face.",
     occupied: "Une machine bloque le passage.",

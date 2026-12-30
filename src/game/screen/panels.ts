@@ -7,6 +7,7 @@ import {
   RESEARCH_IDS,
   type ResearchId,
   TRIALS,
+  type TrialId,
   UPGRADES,
   UPGRADE_IDS,
   type UpgradeId,
@@ -72,6 +73,7 @@ export interface PanelNeeds {
   play: Play;
   portraits: Portraits;
   root: ParentNode;
+  tryTrial: (id: TrialId) => void;
 }
 
 export interface RetrainNeeds extends PanelNeeds {
@@ -127,6 +129,14 @@ const fillResearch = (panel: Panel, needs: PanelNeeds, chosen?: ResearchId): voi
         }
       },
       unit: "tokens",
+      visit: ({ id }) => {
+        const { trial } = RESEARCHES[id];
+
+        if (trial) {
+          panel.close();
+          needs.tryTrial(trial);
+        }
+      },
     });
 
   panel.fill(

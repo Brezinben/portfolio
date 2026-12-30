@@ -202,3 +202,31 @@ it("should count the pieces that wait to come back", () => {
   assert.equal(advice(session), "Ton usine se rebâtit. Encore 1 pièce.");
   assert.deepEqual(ghostsAshore(session), [], "the sea shows no ghost");
 });
+
+it("should click alone at the pace of the helper", () => {
+  const session = newSession();
+
+  session.effects = { ...session.effects, autoClicks: 2 };
+  run(session, 10);
+
+  // Vingt clics d'un token, à un clic près : le dernier tombe sur le bord du pas.
+  assert.ok(Math.abs(session.game.tokens - 20) <= 1, `${session.game.tokens} tokens`);
+  assert.equal(session.game.clicks, 0, "only the player's own clicks count");
+});
+
+const ghostAt = (x: number, y: number) => {
+  return { keep: undefined, kind: "modem", turn: 0, x, y } as const;
+};
+
+it("should show a ghost only where the whole piece fits on the island", () => {
+  const session = newSession(),
+    side = 15,
+    first = (35 - side) / 2,
+    last = first + side - 1,
+    inside = ghostAt(last - 1, first);
+
+  // La Box occupe quatre cases : son coin suffit à la sortir de l'île.
+  session.ghosts = [inside, ghostAt(last, first), ghostAt(last - 1, last), ghostAt(first - 1, 15)];
+
+  assert.deepEqual(ghostsAshore(session), [inside]);
+});

@@ -3,17 +3,20 @@
 import { type OfferButton, choiceGroup, offerButton } from "./buttons.ts";
 import { type Portraits, el, gear, picture, renewal, write } from "./elements.ts";
 import {
+  type BuildKind,
   CHAIN,
   type ChainKind,
   ISLANDS,
   ITEMS,
-  PRICED,
-  type PricedKind,
+  PIECES,
+  TRIALS,
+  TRIAL_IDS,
   RESEARCH_IDS,
 } from "../data.ts";
 import { ITEM_MODELS, MODELS } from "./scene/palette.ts";
 import {
   growIsland,
+  isPriced,
   levelPrice,
   pendingWeights,
   raiseLevel,
@@ -22,15 +25,17 @@ import {
 } from "../economy.ts";
 import type { Play } from "./play.ts";
 import { countOf } from "../engine.ts";
+import { isTrialOpen } from "../trials.ts";
 
-const SHOP: ReadonlyArray<readonly [string, ReadonlyArray<PricedKind>]> = [
+const SHOP: ReadonlyArray<readonly [string, ReadonlyArray<BuildKind>]> = [
     ["Machines", [...CHAIN, "eye"]],
     ["Flux", ["belt", "splitter", "bridge", "filter", "crane"]],
   ],
   // Au-delà, un nombre lu chiffre par chiffre ne dit plus rien.
-  SPOKEN_LIMIT = 1e6;
+  SPOKEN_LIMIT = 1e6,
+  FIRST_TRIAL_AT = 500;
 
-export type PanelName = "options" | "research" | "retrain";
+export type PanelName = "options" | "research" | "retrain" | "trials";
 
 export interface HudHooks {
   islandGrew: () => void;
@@ -39,6 +44,9 @@ export interface HudHooks {
 
 const spoken = (value: number): string => {
     return `${value < SPOKEN_LIMIT ? value.toLocaleString("fr-FR") : short(value)} tokens`;
+  },
+  spokenOffer = (name: string, price: number, status: string | undefined): string => {
+    return `${name}, ${status ? status.toLowerCase() : spoken(price)}`;
   },
   itemOf = (kind: ChainKind): string => {
     return {
@@ -76,11 +84,13 @@ export class Hud {
   readonly #rate = el("span", { class: "rate" });
   readonly #research: OfferButton;
   readonly #retrain: OfferButton;
-  readonly #shop = new Map<PricedKind, OfferButton>();
+  readonly #shop = new Map<BuildKind, OfferButton>();
   readonly #shopList = el("div", { class: "list" });
   readonly #total = el("strong", { class: "total" });
   readonly #trust = el("span", { class: "trust", hidden: "" }, el("i"), el("b"));
-  #unlocked = 0;
+  // Ce qui décide du contenu des tiroirs : les pièces débloquées, ou l'épreuve ouverte.
+  #stock = "";
+  readonly #trials: OfferButton;
 
   constructor(play: Play, portraits: Portraits, hooks: HudHooks) {
     this.#play = play;
@@ -93,6 +103,13 @@ export class Hud {
       picture(portraits, ITEM_MODELS.thought),
       () => {
         hooks.open("research");
+      },
+      "upright",
+    );
+    this.#trials = offerButton(
+      picture(portraits, MODELS.transistor),
+      () => {
+        hooks.open("trials");
       },
       "upright",
     );
@@ -162,6 +179,7 @@ export class Hud {
         "nav",
         { "aria-label": "Menus", class: "glass bar" },
         this.#research.element,
+        this.#trials.element,
         this.#retrain.element,
         this.#island.element,
         this.#options.element,
@@ -174,8 +192,10 @@ export class Hud {
       { effects, game, income } = session,
       trust = Math.round(game.trust * 100);
 
-    if (this.#unlocked !== effects.unlocked.size) {
-      this.#unlocked = effects.unlocked.size;
+    const stock = this.#play.trial?.id ?? String(effects.unlocked.size);
+
+    if (this.#stock !== stock) {
+      this.#stock = stock;
       this.#fillDrawers();
     }
 
@@ -190,16 +210,18 @@ export class Hud {
   }
 
   #fillDrawers(): void {
-    const { unlocked } = this.#play.session.effects;
+    const { session, trial } = this.#play,
+      { unlocked } = session.effects,
+      shelves: typeof SHOP = trial ? [["Pièces", TRIALS[trial.id].pieces]] : SHOP;
 
     this.#shop.clear();
     this.#levels.clear();
     this.#shopList.replaceChildren();
 
-    for (const [title, kinds] of SHOP) {
+    for (const [title, kinds] of shelves) {
       const rows = this.#shopRows(
         kinds.filter((kind) => {
-          return unlocked.has(kind);
+          return trial !== undefined || (isPriced(kind) && unlocked.has(kind));
         }),
       );
 
@@ -217,7 +239,7 @@ export class Hud {
     );
   }
 
-  #shopRows(kinds: ReadonlyArray<PricedKind>): Array<HTMLElement> {
+  #shopRows(kinds: ReadonlyArray<BuildKind>): Array<HTMLElement> {
     return kinds.map((kind) => {
       const row = offerButton(picture(this.#portraits, MODELS[kind]), () => {
         this.#play.pick(kind);
@@ -250,21 +272,23 @@ export class Hud {
   }
 
   #showShop(): void {
-    const { hand, session } = this.#play,
+    const { hand, session, trial } = this.#play,
       { tokens } = session.game;
 
     for (const [kind, row] of this.#shop) {
-      const { name, purpose } = PRICED[kind],
+      const { name, purpose } = PIECES[kind],
         price = this.#play.priceOf(kind),
-        only = kind === "eye" && countOf(session.board, "eye") > 0;
+        only = kind === "eye" && countOf(session.board, "eye") > 0,
+        gift = trial ? "Gratuit" : undefined,
+        status = only ? "Déjà là" : gift;
 
       row.show({
         name,
         pressed: hand.tool === kind,
         price: only ? 0 : price,
-        spoken: only ? `${name}, déjà là` : `${name}, ${spoken(price)}`,
+        spoken: spokenOffer(name, price, status),
         tokens,
-        ...(only && { status: "Déjà là" }),
+        ...(status && { status }),
       });
       row.element.title = purpose;
     }
@@ -272,8 +296,8 @@ export class Hud {
     this.#erase.show({
       name: "Retirer",
       pressed: hand.tool === "erase",
-      spoken: "Retirer une pièce, elle rend tous ses tokens",
-      status: "Rend les tokens",
+      spoken: trial ? "Retirer une pièce" : "Retirer une pièce, elle rend tous ses tokens",
+      status: trial ? "Libère la case" : "Rend les tokens",
       tokens,
     });
   }
@@ -304,6 +328,7 @@ export class Hud {
       weights = pendingWeights(game),
       next = ISLANDS[game.island + 1];
 
+    this.#showTrials();
     // Un bouton sans effet au premier jour n'apprend rien : il arrive avec le premier poids.
     this.#retrain.element.hidden = weights === 0 && game.retrains === 0;
     this.#retrain.show({
@@ -320,11 +345,27 @@ export class Hud {
     });
     this.#options.show({ name: "Options", spoken: "Options", tokens: game.tokens });
     this.#island.show({
-      name: "Agrandir l'île",
+      name: "Agrandir",
       price: next?.price ?? 0,
       spoken: next ? `Agrandir l'île, ${spoken(next.price)}` : "Agrandir l'île, déjà au plus grand",
       tokens: game.tokens,
       ...(!next && { status: "Maximum" }),
+    });
+  }
+
+  #showTrials(): void {
+    const { game } = this.#play.session,
+      waiting = TRIAL_IDS.filter((id) => {
+        return isTrialOpen(game, id) && !game.trials.has(id);
+      }).length;
+
+    // Une première usine passe avant les circuits.
+    this.#trials.element.hidden = game.lifetime < FIRST_TRIAL_AT;
+    this.#trials.show({
+      badge: waiting,
+      name: "Épreuves",
+      spoken: waiting > 0 ? `Épreuves, ${waiting} à essayer` : "Épreuves",
+      tokens: game.tokens,
     });
   }
 

@@ -7,6 +7,7 @@ import {
   PRICED,
   type ResearchId,
   TICK,
+  type TrialId,
   type UpgradeId,
   WORLDS_TO_FINISH,
 } from "./data.ts";
@@ -211,6 +212,20 @@ export const upgrade = (session: Session, id: UpgradeId): boolean => {
   }
 
   return taken;
+};
+
+// Rend faux quand l'épreuve était déjà réussie.
+export const passTrial = (session: Session, id: TrialId): boolean => {
+  const { trials } = session.game;
+
+  if (trials.has(id)) {
+    return false;
+  }
+
+  trials.add(id);
+  retune(session);
+
+  return true;
 };
 
 // Rend l'usine contre des poids. Sans poids à gagner, rien ne change.

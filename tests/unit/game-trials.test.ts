@@ -2,13 +2,24 @@ import { assert as check, integer, property } from "fast-check";
 import {
   TRIAL_IDS,
   type TrialId,
+  advanceTrial,
+  aimAt,
+  confirm,
+  isTrialOpen,
+  newGame,
+  newHand,
+  newSession,
   openTrial,
+  passTrial,
+  pick,
+  pieceAt,
   place,
   readTrial,
   showSolution,
   startTrial,
   step,
   stopTrial,
+  worksiteOf,
 } from "../../src/game.ts";
 import assert from "node:assert/strict";
 import { it } from "node:test";
@@ -128,4 +139,78 @@ it("should receive the same bits however slow a source is", () => {
   );
 
   check(unhurried, { numRuns: 60 });
+});
+
+it("should run on its own clock, then stop by itself after the last bit", () => {
+  const trial = solved("not");
+
+  advanceTrial(trial, 1);
+  assert.equal(readTrial(trial).received.length, 0, "nothing runs before the start");
+
+  startTrial(trial);
+  assert.equal(trial.running, true);
+
+  for (let index = 0; trial.running && index < 4000; index += 1) {
+    advanceTrial(trial, 0.1);
+  }
+
+  assert.equal(trial.running, false);
+  assert.equal(readTrial(trial).solved, true, "the result stays on show");
+});
+
+it("should build for free with the parts of the trial, and take them back", () => {
+  const trial = openTrial("and"),
+    site = worksiteOf(trial),
+    hand = newHand();
+
+  pick(site, hand, "transistor");
+  aimAt(hand, { x: 5.5, y: 4.5 });
+  assert.equal(confirm(site, hand).type, "placed");
+  assert.equal(pieceAt(trial.board, 5, 4)?.kind, "transistor");
+
+  pick(site, hand, "belt");
+  aimAt(hand, { x: 6.5, y: 4.5 });
+  assert.equal(confirm(site, hand).type, "placed");
+
+  pick(site, hand, "erase");
+  aimAt(hand, { x: 5.5, y: 4.5 });
+  assert.equal(confirm(site, hand).type, "sold");
+  assert.equal(pieceAt(trial.board, 5, 4), undefined);
+  assert.equal(pieceAt(trial.board, 6, 4)?.kind, "belt");
+});
+
+it("should never take a battery nor the judge away", () => {
+  const trial = openTrial("not"),
+    hand = newHand();
+
+  pick(worksiteOf(trial), hand, "erase");
+  aimAt(hand, { x: trial.judge.x + 0.5, y: trial.judge.y + 0.5 });
+
+  assert.equal(confirm(worksiteOf(trial), hand).type, "nothing");
+});
+
+it("should open the first four trials at once, then one after the other", () => {
+  const game = newGame(),
+    open = () => {
+      return TRIAL_IDS.filter((id) => {
+        return isTrialOpen(game, id);
+      });
+    };
+
+  assert.deepEqual(open(), ["not", "and", "or", "xor"]);
+  game.researches.add("gpu");
+  assert.deepEqual(open(), ["not", "and", "or", "xor", "memory"]);
+  game.trials.add("memory");
+  assert.deepEqual(open(), ["not", "and", "or", "xor", "memory", "parity"]);
+  game.trials.add("parity");
+  assert.equal(isTrialOpen(game, "rule110"), true);
+});
+
+it("should raise the gains once for each trial passed", () => {
+  const session = newSession();
+
+  assert.equal(passTrial(session, "not"), true);
+  assert.equal(session.effects.value, 1.1);
+  assert.equal(passTrial(session, "not"), false);
+  assert.equal(session.effects.value, 1.1);
 });

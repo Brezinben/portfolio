@@ -30,6 +30,8 @@ export type FlowKind = (typeof FLOW_KINDS)[number];
 export type LogicKind = "hub" | "inverter" | "memory" | "transistor";
 export type FixedKind = "battery" | "core" | "judge";
 export type PricedKind = FlowKind | MachineKind;
+// Ce que le joueur peut poser. Une pièce de logique ne vit que dans une épreuve : elle est gratuite.
+export type BuildKind = LogicKind | PricedKind;
 export type PieceKind = FixedKind | LogicKind | PricedKind;
 
 // L'ordre suit la chaîne : l'objet d'un maillon profite de la qualité de tous les maillons d'avant.

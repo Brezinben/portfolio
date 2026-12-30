@@ -10,7 +10,16 @@ const DISTANCE = 60,
   WIDEST = 1.9,
   NEAREST = 9,
   FARTHEST = 46,
-  EASE = 9;
+  EASE = 9,
+  // La vue penchée écrase la profondeur de ce rapport.
+  TILT = Math.sin(Math.atan2(HEIGHT, DISTANCE * Math.SQRT2));
+
+// La place libre à l'écran, en pixels. « side » est prise de chaque côté.
+export interface Room {
+  bottom: number;
+  side: number;
+  top: number;
+}
 
 const clamp = (value: number, low: number, high: number): number => {
   return Math.min(high, Math.max(low, value));
@@ -42,6 +51,17 @@ export class View {
     Object.assign(this.#goal, { wide, x: center.x, z: center.y });
   }
 
+  // Cadre un plateau entier, au milieu de la place libre.
+  fit({ height, width }: { height: number; width: number }, { bottom, side, top }: Room): void {
+    const { clientHeight, clientWidth } = this.#canvas,
+      across = (width + height) / Math.SQRT2 + 2,
+      pixels = Math.min((clientWidth - side * 2) / across, (bottom - top) / (across * TILT + 1.5)),
+      wide = clientWidth / (pixels * Math.min(WIDEST, clientWidth / clientHeight)),
+      lift = (clientHeight - bottom - top) / 2 / (pixels * TILT * Math.SQRT2);
+
+    this.frame({ x: width / 2 + lift, y: height / 2 + lift }, wide);
+  }
+
   zoom(factor: number): void {
     this.#goal.wide = clamp(this.#goal.wide * factor, NEAREST, FARTHEST);
   }
@@ -51,7 +71,7 @@ export class View {
     const { clientHeight, clientWidth } = this.#canvas,
       unit = (this.#now.wide * Math.min(WIDEST, clientWidth / clientHeight)) / clientWidth,
       across = (dx * unit) / Math.SQRT2,
-      along = (dy * unit) / Math.SQRT2 / Math.sin(Math.atan2(HEIGHT, DISTANCE * Math.SQRT2));
+      along = (dy * unit) / Math.SQRT2 / TILT;
 
     this.#goal.x = clamp(this.#goal.x - across - along, 0, BOARD_SIDE);
     this.#goal.z = clamp(this.#goal.z + across - along, 0, BOARD_SIDE);

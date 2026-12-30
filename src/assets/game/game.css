@@ -475,6 +475,62 @@ canvas[data-placing] {
   margin-top: 6px;
 }
 
+/* L'atelier */
+
+[data-workshop] :is(.bar, .counter, .levels, .tabs) {
+  display: none;
+}
+
+.workshop {
+  position: absolute;
+  bottom: var(--edge);
+  left: 50%;
+  display: grid;
+  gap: 8px;
+  padding: 14px 24px 18px;
+  translate: -50% 0;
+}
+
+.workshop h2 {
+  font-size: 25px;
+  line-height: 1.1;
+}
+
+.workshop table {
+  border-spacing: 4px;
+  font-size: 15px;
+}
+
+.workshop th {
+  min-width: 68px;
+  font-weight: 600;
+  text-align: left;
+}
+
+.workshop td {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  font-weight: 600;
+  text-align: center;
+  border: 1.5px solid var(--line);
+  border-radius: 7px;
+}
+
+.workshop td[data-bit="V"] {
+  color: var(--night);
+  background: var(--ink);
+  border-radius: 50%;
+}
+
+.workshop td[data-wrong] {
+  outline: 3px solid var(--amber);
+}
+
+.workshop .actions {
+  align-items: center;
+}
+
 /* Panneaux */
 
 .panel {
@@ -570,6 +626,48 @@ canvas[data-placing] {
 .balance .actions {
   grid-column: 1 / -1;
   justify-content: space-between;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: 14px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.cards li {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 16px 18px;
+  color: var(--soft);
+  border: 1.5px dashed var(--line);
+  border-radius: 18px;
+}
+
+.cards li[data-state] {
+  color: var(--ink);
+  border: 1.5px solid var(--violet);
+}
+
+.cards li[data-state="taken"] {
+  border-color: var(--mint);
+}
+
+.cards .foot {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0;
+  margin: auto 0 0;
+  border: 0;
+}
+
+.cards small {
+  font-size: 15px;
 }
 
 .forest {
@@ -886,16 +984,20 @@ kbd {
   }
 
   .bar {
-    gap: 2px;
+    gap: 1px;
     padding: 4px 6px;
   }
 
   .offer.upright {
-    width: 86px;
+    width: 70px;
   }
 
   .offer.upright b {
-    font-size: 13px;
+    font-size: 12px;
+  }
+
+  .offer.upright small {
+    font-size: 12px;
   }
 
   .panel {
@@ -904,6 +1006,38 @@ kbd {
 
   .panel h2 {
     font-size: 30px;
+  }
+
+  [data-workshop] .drawer {
+    bottom: 8px;
+  }
+
+  [data-workshop] .advice {
+    top: auto;
+    bottom: 98px;
+  }
+
+  .workshop {
+    top: 8px;
+    bottom: auto;
+    width: calc(100% - 16px);
+    padding: 12px 14px 14px;
+  }
+
+  .workshop table {
+    width: 100%;
+    font-size: 13px;
+    border-spacing: 2px;
+  }
+
+  .workshop th {
+    min-width: 52px;
+  }
+
+  .workshop td {
+    width: auto;
+    height: 20px;
+    border-radius: 5px;
   }
 
   .balance {

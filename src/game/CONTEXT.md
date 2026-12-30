@@ -143,3 +143,10 @@ La réponse du joueur quand le Grand Œil a mangé assez de mondes. La partie co
 Un plateau où le joueur bâtit un circuit. Les Piles (`battery`) donnent des bits, le Juge (`judge`)
 compare la suite reçue à la suite attendue. L'ordre des bits compte, leur vitesse ne compte pas.
 _Avoid_: niveau, puzzle, défi.
+
+**Atelier** (`workshop`) :
+L'écran d'une épreuve ouverte : son plateau, ses bits et les boutons de l'essai. L'île travaille derrière lui.
+_Avoid_: laboratoire, éditeur.
+
+**Chantier** (`site`) :
+Le plateau où agit la main, avec la réserve qui le paie : l'île, ou une épreuve, où tout est gratuit.

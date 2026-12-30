@@ -87,7 +87,7 @@ export const listenToPointer = (
         play.act();
       } else if (!hand.tool && piece?.kind === "core") {
         play.startFeeding(from);
-      } else if (!hand.tool && at && isOutlet(play.session, at)) {
+      } else if (!hand.tool && at && isOutlet(play.site, at)) {
         play.pull(at);
       }
 
@@ -176,7 +176,7 @@ export const listenToPointer = (
       drag(event, press);
     } else if (!before) {
       const at = hand.aim,
-        pulls = !hand.tool && at && isOutlet(play.session, at);
+        pulls = !hand.tool && at && isOutlet(play.site, at);
 
       canvas.dataset.over = pulls ? "outlet" : (under(event)?.kind ?? "");
     }

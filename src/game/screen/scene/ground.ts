@@ -109,15 +109,16 @@ const pebble = ({ bumps, depth, height, top, width }: Pebble): BufferGeometry =>
   },
   plantAt = (land: Land, index: number): Prop => {
     const side = index % 4,
-      size = land.x1 - land.x0,
+      wide = land.x1 - land.x0,
+      deep = land.y1 - land.y0,
       dice = chance(index + 1),
-      along = mix(-0.4, size + 0.4, chance(index * 3 + 2)),
+      along = mix(-0.4, (side < 2 ? wide : deep) + 0.4, chance(index * 3 + 2)),
       out = 0.7 + dice * (land.beach - 1.6),
       spots = [
         { x: along, z: -out },
-        { x: along, z: size + out },
+        { x: along, z: deep + out },
         { x: -out, z: along },
-        { x: size + out, z: along },
+        { x: wide + out, z: along },
       ],
       spot = spots[side] ?? { x: 0, z: 0 };
 

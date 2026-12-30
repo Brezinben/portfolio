@@ -6,6 +6,7 @@ import {
   type Hand,
   type Outcome,
   type Tool,
+  type Worksite,
   aimAt,
   cancel,
   confirm,
@@ -16,9 +17,10 @@ import {
   turnHand,
 } from "../hand.ts";
 import { type Meal, type Session, advance, clickCore } from "../session.ts";
-import { PIECES, PRICED, type PricedKind } from "../data.ts";
+import { type BuildKind, PIECES } from "../data.ts";
 import { countOf, pieceAt, rotate } from "../engine.ts";
-import { piecePrice, sell, short } from "../economy.ts";
+import { isPriced, piecePrice, sell, short } from "../economy.ts";
+import { type Trial, advanceTrial, worksiteOf } from "../trials.ts";
 import type { Settings } from "../save.ts";
 import { Sound } from "./sound.ts";
 import { lackText } from "../advice.ts";
@@ -57,6 +59,8 @@ export class Play {
   readonly settings: Settings;
   readonly sound: Sound;
   readonly stage: Stage;
+  // L'épreuve ouverte dans l'atelier. L'île continue de travailler derrière elle.
+  trial: Trial | undefined;
   readonly voice: Voice;
   #feedingAt: Cell | undefined;
   #sinceFlight = 0;
@@ -71,14 +75,19 @@ export class Play {
     this.cursor = this.#coreCenter();
   }
 
+  // Le plateau où agit la main.
+  get site(): Worksite {
+    return this.trial ? worksiteOf(this.trial) : this.session;
+  }
+
   get core(): Piece | undefined {
-    return [...this.session.board.pieces.values()].find((piece) => {
+    return [...this.site.board.pieces.values()].find((piece) => {
       return piece.kind === "core";
     });
   }
 
   pieceAt({ x, y }: Cell): Piece | undefined {
-    return pieceAt(this.session.board, Math.floor(x), Math.floor(y));
+    return pieceAt(this.site.board, Math.floor(x), Math.floor(y));
   }
 
   describe({ x, y }: Cell): string {
@@ -89,11 +98,15 @@ export class Play {
       return `${place} : ${PIECES[piece.kind].name}. ${stateOf(piece)}`.trim();
     }
 
-    return `${place} : ${this.session.board.buildable(Math.floor(x), Math.floor(y)) ? "libre" : "la mer"}.`;
+    return `${place} : ${this.site.board.buildable(Math.floor(x), Math.floor(y)) ? "libre" : "la mer"}.`;
   }
 
   // Le maintien nourrit le Modèle, au même rythme à la souris et au clavier.
   startFeeding(at: Cell): void {
+    if (this.trial) {
+      return;
+    }
+
     this.#feedingAt = at;
     this.#untilRepeat = FIRST_REPEAT;
     this.#feed(at);
@@ -114,12 +127,14 @@ export class Play {
     return this.#feedingAt !== undefined;
   }
 
-  priceOf(kind: PricedKind): number {
-    return piecePrice(this.session.effects, kind, countOf(this.session.board, kind));
+  priceOf(kind: BuildKind): number {
+    const { board, effects } = this.site;
+
+    return isPriced(kind) && !this.trial ? piecePrice(effects, kind, countOf(board, kind)) : 0;
   }
 
   pick(tool: Tool | undefined): void {
-    const missing = tool && tool !== "erase" ? this.priceOf(tool) - this.session.game.tokens : 0;
+    const missing = tool && tool !== "erase" ? this.priceOf(tool) - this.site.game.tokens : 0;
 
     this.chosen = undefined;
 
@@ -129,10 +144,10 @@ export class Play {
       return;
     }
 
-    pick(this.session, this.hand, this.hand.tool === tool ? undefined : tool);
+    pick(this.site, this.hand, this.hand.tool === tool ? undefined : tool);
 
     if (this.hand.tool && this.hand.tool !== "erase") {
-      this.voice.announce(`${PRICED[this.hand.tool].name} en main.`);
+      this.voice.announce(`${PIECES[this.hand.tool].name} en main.`);
     }
   }
 
@@ -145,7 +160,7 @@ export class Play {
   }
 
   lift(piece: Piece): void {
-    if (lift(this.session, this.hand, piece)) {
+    if (lift(this.site, this.hand, piece)) {
       this.chosen = undefined;
     }
   }
@@ -165,7 +180,7 @@ export class Play {
 
     this.voice.hush();
 
-    return cancel(this.session, this.hand);
+    return cancel(this.site, this.hand);
   }
 
   turn(): void {
@@ -191,14 +206,14 @@ export class Play {
       this.chosen = undefined;
       this.#show({
         piece,
-        price: sell(this.session.game, this.session.board, piece),
+        price: sell(this.site.game, this.site.board, piece),
         type: "sold",
       });
     }
   }
 
   act(): Outcome {
-    const outcome = confirm(this.session, this.hand);
+    const outcome = confirm(this.site, this.hand);
 
     this.#show(outcome);
 
@@ -207,6 +222,10 @@ export class Play {
 
   advance(seconds: number): void {
     this.#sinceFlight += seconds;
+
+    if (this.trial) {
+      advanceTrial(this.trial, seconds);
+    }
 
     for (const meal of advance(this.session, seconds)) {
       this.#swallow(meal);
@@ -228,7 +247,7 @@ export class Play {
   }
 
   #coreCenter(): Cell {
-    const { side } = this.session.board;
+    const { side } = this.site.board;
 
     return { x: Math.floor(side / 2), y: Math.floor(side / 2) };
   }
@@ -268,7 +287,11 @@ export class Play {
       const { kind, size, x, y } = outcome.piece;
 
       stage.burst({ color: "#7fa8ff", count: 8 * size, x: x + size / 2, y: 0.4, z: y + size / 2 });
-      voice.announce(`${PIECES[kind].name} : revendu, ${short(outcome.price)} tokens.`);
+      voice.announce(
+        this.trial
+          ? `${PIECES[kind].name} : retiré.`
+          : `${PIECES[kind].name} : revendu, ${short(outcome.price)} tokens.`,
+      );
     } else if (outcome.type === "placed") {
       this.sound.plop();
 

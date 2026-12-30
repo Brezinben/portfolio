@@ -2,14 +2,18 @@
 // suite attendue. L'ordre des bits compte, leur vitesse ne compte pas.
 
 import { type Battery, type Judge, isFixed } from "./pieces.ts";
-import { type Board, createBoard, place, remove, reset } from "./engine.ts";
-import { TRIALS, type TrialId, type TrialSpec } from "./data.ts";
+import { type Board, createBoard, drain, place, remove, reset, step } from "./engine.ts";
+import { RESEARCH_IDS, TICK, TRIALS, TRIAL_IDS, type TrialId, type TrialSpec } from "./data.ts";
+import { type Game, effectsOf, newGame } from "./economy.ts";
+import type { Worksite } from "./hand.ts";
 import { SOLUTIONS } from "./solutions.ts";
 import { readPlan } from "./plan.ts";
 
 const LENGTH = 16,
   SEED = 7,
-  BELT_FACTOR = 2.5;
+  BELT_FACTOR = 2.5,
+  FREE_TRIALS = 4,
+  LONGEST_FRAME = 0.4;
 
 type Bits = ReadonlyArray<boolean>;
 
@@ -19,6 +23,9 @@ export interface Trial {
   expected: Bits;
   id: TrialId;
   judge: Judge;
+  // Le temps reçu qui ne remplit pas encore un pas.
+  leftover: number;
+  running: boolean;
   streams: ReadonlyArray<Bits>;
 }
 
@@ -84,10 +91,22 @@ export const openTrial = (id: TrialId, options: TrialOptions = {}): Trial => {
     throw new TypeError(`No room for the judge of ${id}`);
   }
 
-  return { batteries, board, expected: expect(spec, streams), id, judge, streams };
+  return {
+    batteries,
+    board,
+    expected: expect(spec, streams),
+    id,
+    judge,
+    leftover: 0,
+    running: false,
+    streams,
+  };
 };
 
 export const stopTrial = (trial: Trial): void => {
+  trial.running = false;
+  trial.leftover = 0;
+
   for (const piece of trial.board.pieces.values()) {
     reset(piece);
   }
@@ -99,6 +118,8 @@ export const startTrial = (trial: Trial): void => {
   for (const [index, battery] of trial.batteries.entries()) {
     battery.bits = trial.streams[index] ?? [];
   }
+
+  trial.running = true;
 };
 
 export const readTrial = ({ expected, judge }: Trial): TrialResult => {
@@ -112,6 +133,49 @@ export const readTrial = ({ expected, judge }: Trial): TrialResult => {
     solved: wrong === -1 && received.length === expected.length,
     wrongAt: wrong === -1 ? undefined : wrong,
   };
+};
+
+// L'essai s'arrête de lui-même au dernier bit, et son résultat reste affiché.
+export const advanceTrial = (trial: Trial, seconds: number): void => {
+  if (!trial.running) {
+    return;
+  }
+
+  trial.leftover = Math.min(trial.leftover + seconds, LONGEST_FRAME);
+
+  while (trial.leftover >= TICK) {
+    trial.leftover -= TICK;
+    step(trial.board);
+  }
+
+  drain(trial.board);
+  trial.running = readTrial(trial).received.length < trial.expected.length;
+};
+
+// Le chantier d'une épreuve : les mêmes gestes que sur l'île, avec une réserve sans fond.
+export const worksiteOf = ({ board, id }: Trial): Worksite => {
+  const game = newGame();
+
+  game.tokens = Infinity;
+
+  if (TRIALS[id].pieces.includes("bridge")) {
+    game.researches = new Set(RESEARCH_IDS);
+  }
+
+  return { board, effects: effectsOf(game), game };
+};
+
+// Les quatre premières s'ouvrent d'emblée. La mémoire attend la Carte graphique, puis chacune attend
+// la précédente.
+export const isTrialOpen = (game: Game, id: TrialId): boolean => {
+  const rank = TRIAL_IDS.indexOf(id),
+    before = TRIAL_IDS[rank - 1];
+
+  if (id === "memory") {
+    return effectsOf(game).unlocked.has("gpu");
+  }
+
+  return rank < FREE_TRIALS || (before !== undefined && game.trials.has(before));
 };
 
 // Remplace le circuit du joueur par la solution.

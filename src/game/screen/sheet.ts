@@ -156,7 +156,7 @@ export class Sheet {
           },
         }),
         actionButton({
-          label: "Revendre",
+          label: play.trial ? "Retirer" : "Revendre",
           press: () => {
             play.sell(piece);
             focusIsland();

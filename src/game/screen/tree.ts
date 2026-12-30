@@ -27,6 +27,8 @@ export interface TreeNeeds<Id extends string> {
   entries: ReadonlyArray<TreeEntry<Id>>;
   take: (entry: TreeEntry<Id>) => void;
   unit: string;
+  // Mène à l'épreuve qui retient ce nœud.
+  visit?: (entry: TreeEntry<Id>) => void;
 }
 
 export interface Tree<Id extends string> {
@@ -45,7 +47,12 @@ const STATUS: Record<Exclude<NodeState, "dear" | "ready">, string> = {
     return state === "dear" || state === "ready" ? short(price) : STATUS[state];
   };
 
-export const treeOf = <Id extends string>({ entries, take, unit }: TreeNeeds<Id>): Tree<Id> => {
+export const treeOf = <Id extends string>({
+  entries,
+  take,
+  unit,
+  visit,
+}: TreeNeeds<Id>): Tree<Id> => {
   const columns = entries.map(({ column }) => {
       return column;
     }),
@@ -111,6 +118,16 @@ export const treeOf = <Id extends string>({ entries, take, unit }: TreeNeeds<Id>
 
       if (state === "ready" || state === "dear") {
         detail.append(actionButton(action));
+      } else if (state === "trial" && visit) {
+        detail.append(
+          actionButton({
+            label: "Aller à l'épreuve",
+            press: () => {
+              visit(entry);
+            },
+            tone: "main",
+          }),
+        );
       }
     },
     select = (id: Id): void => {

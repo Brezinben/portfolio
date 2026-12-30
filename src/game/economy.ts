@@ -1,6 +1,7 @@
 // Les règles d'argent : prix, gains, recherches, réentraînement. Pures, elles aussi.
 
 import {
+  type BuildKind,
   BOARD_SIDE,
   CHAIN,
   type ChainKind,
@@ -247,7 +248,7 @@ export const isPriced = (kind: PieceKind): kind is PricedKind => {
 export const buy = (
   game: Game,
   board: Board,
-  placement: Placement & { kind: PricedKind },
+  placement: Placement & { kind: BuildKind },
 ): Piece | undefined => {
   const { kind } = placement,
     placed = countOf(board, kind);
@@ -255,7 +256,7 @@ export const buy = (
   if (
     (kind === "eye" && placed > 0) ||
     !canPlace(board, placement) ||
-    !pay(game, piecePrice(effectsOf(game), kind, placed))
+    !pay(game, isPriced(kind) ? piecePrice(effectsOf(game), kind, placed) : 0)
   ) {
     return undefined;
   }
@@ -267,11 +268,15 @@ export const buy = (
 export const sell = (game: Game, board: Board, piece: Piece): number => {
   const { kind } = piece;
 
-  if (isFixed(kind) || !isPriced(kind)) {
+  if (isFixed(kind)) {
     return 0;
   }
 
   remove(board, piece);
+
+  if (!isPriced(kind)) {
+    return 0;
+  }
 
   const price = piecePrice(effectsOf(game), kind, countOf(board, kind));
 

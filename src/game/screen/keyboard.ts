@@ -31,9 +31,9 @@ export const listenToKeys = (
   play: Play,
   { openSheet }: KeyboardHooks,
 ): void => {
-  const { session, stage, voice } = play,
+  const { stage, voice } = play,
     move = ({ x, y }: Cell): void => {
-      const last = session.board.side - 1,
+      const last = play.site.board.side - 1,
         { cursor } = play;
 
       // La première flèche montre le curseur là où il est.

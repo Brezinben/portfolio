@@ -1,9 +1,13 @@
 // La table de jeu : l'île, ce qui l'entoure, et l'horloge qui fait avancer le tout.
 
-import { BOARD_SIDE, ISLANDS } from "../data.ts";
+import { BOARD_SIDE, ISLANDS, TRIALS, type TrialId } from "../data.ts";
 import { Hud, type PanelName } from "./hud.ts";
 import { Play, type PlayNeeds } from "./play.ts";
+import type { Room } from "./scene/view.ts";
 import { Sheet } from "./sheet.ts";
+import { type Trial, openTrial, stopTrial } from "../trials.ts";
+import { Workshop } from "./workshop.ts";
+import { openTrials } from "./trials.ts";
 import { comeBack, ghostsAshore, isEndingDue, newSession } from "../session.ts";
 import { openEnding, openResearch, openRetrain } from "./panels.ts";
 import { openOptions } from "./options.ts";
@@ -23,7 +27,8 @@ const SAVE_EVERY = 10,
   WIDEST_VIEW = 46,
   // La carte graphique montre sa vitesse sur ces images, une fois l'île arrivée.
   TRIAL_FRAMES = 240,
-  FAST_FRAME = 1 / 50;
+  FAST_FRAME = 1 / 50,
+  TRIAL_ADVICE = "Relie chaque Pile au Juge, à travers tes pièces. Ici, tout est gratuit.";
 
 export interface TableNeeds extends PlayNeeds {
   // Le temps passé loin de la partie avant cette visite, en secondes.
@@ -50,6 +55,9 @@ export class Table {
   #sinceSave = 0;
   readonly #trial = { frames: 0, seconds: 0 };
   readonly #stopping = new AbortController();
+  // Un circuit commencé reste là quand le joueur sort de l'atelier et y revient.
+  readonly #trials = new Map<TrialId, Trial>();
+  readonly #workshop: Workshop;
 
   constructor(needs: TableNeeds) {
     const { canvas, frame, stage, voice } = needs;
@@ -66,7 +74,18 @@ export class Table {
         this.#open(panel);
       },
     });
-    frame.append(...this.#hud.elements, voice.advice, this.#sheet.element, voice.status);
+    this.#workshop = new Workshop(this.#play, {
+      leave: () => {
+        this.#leaveTrial();
+      },
+    });
+    frame.append(
+      ...this.#hud.elements,
+      this.#workshop.element,
+      voice.advice,
+      this.#sheet.element,
+      voice.status,
+    );
     this.#dress();
     this.#frameIsland();
     stage.view.settle();
@@ -136,6 +155,56 @@ export class Table {
     );
   }
 
+  #enterTrial(id: TrialId): void {
+    const { canvas, frame, stage } = this.#needs,
+      trial = this.#trials.get(id) ?? openTrial(id),
+      [width, height] = TRIALS[id].size;
+
+    this.#trials.set(id, trial);
+    this.#play.letGo();
+    this.#play.trial = trial;
+    this.#play.cursor = { x: Math.floor(width / 2), y: Math.floor(height / 2) };
+    this.#play.cursorShown = false;
+    frame.toggleAttribute("data-workshop", true);
+    this.#hud.refresh();
+    this.#workshop.refresh();
+    stage.shape({ beach: 0.6, x0: 0, x1: width, y0: 0, y1: height });
+    stage.view.fit({ height, width }, this.#freeRoom());
+    canvas.focus({ preventScroll: true });
+  }
+
+  // La part de l'écran que rien ne couvre pendant une épreuve.
+  #freeRoom(): Room {
+    const { canvas, frame } = this.#needs,
+      panel = this.#workshop.element.getBoundingClientRect(),
+      drawer = frame.querySelector(".shop")?.getBoundingClientRect(),
+      isNarrow = panel.top < canvas.clientHeight / 2;
+
+    return isNarrow
+      ? { bottom: drawer?.top ?? canvas.clientHeight, side: 0, top: panel.bottom }
+      : { bottom: panel.top, side: drawer?.right ?? 0, top: 0 };
+  }
+
+  #leaveTrial(): void {
+    const { canvas, frame } = this.#needs,
+      { trial } = this.#play;
+
+    if (trial) {
+      stopTrial(trial);
+    }
+
+    this.#play.letGo();
+    this.#play.chosen = undefined;
+    this.#play.trial = undefined;
+    this.#play.cursorShown = false;
+    frame.toggleAttribute("data-workshop", false);
+    this.#workshop.refresh();
+    this.#frameIsland();
+    this.#hud.refresh();
+    this.#save();
+    canvas.focus({ preventScroll: true });
+  }
+
   #open(panel: PanelName | "ending"): void {
     const { leave, root, stage } = this.#needs,
       common = {
@@ -145,6 +214,9 @@ export class Table {
         play: this.#play,
         portraits: stage.portraits,
         root,
+        tryTrial: (id: TrialId) => {
+          this.#enterTrial(id);
+        },
       };
 
     this.#play.chosen = undefined;
@@ -159,6 +231,8 @@ export class Table {
           this.#reset();
         },
       });
+    } else if (panel === "trials") {
+      openTrials(common);
     } else if (panel === "ending") {
       openEnding(common);
     } else {
@@ -231,7 +305,7 @@ export class Table {
 
   // Ce qui revient de temps en temps : la dernière question et la sauvegarde.
   #keepUp(): void {
-    if (isEndingDue(this.#needs.session) && !this.#endingAsked) {
+    if (isEndingDue(this.#needs.session) && !this.#endingAsked && !this.#play.trial) {
       this.#endingAsked = true;
       this.#open("ending");
     }
@@ -248,10 +322,10 @@ export class Table {
     }
 
     const { session, settings, stage, voice } = this.#needs,
-      { busy, cursor, cursorShown, hand } = this.#play,
+      { busy, cursor, cursorShown, hand, site, trial } = this.#play,
       elapsed = (now - this.#last) / 1000,
       seconds = Math.min(LONGEST_FRAME, elapsed),
-      preview = previewOf(session, hand);
+      preview = previewOf(site, hand);
 
     this.#last = now;
     this.#sinceHud += seconds;
@@ -264,7 +338,8 @@ export class Table {
     this.#needs.canvas.toggleAttribute("data-placing", busy);
 
     if (this.#sinceHud >= HUD_EVERY) {
-      voice.advise(preview.reason ?? advice(session), this.#sinceHud);
+      voice.advise(preview.reason ?? (trial ? TRIAL_ADVICE : advice(session)), this.#sinceHud);
+      this.#workshop.refresh();
       this.#hud.refresh();
       this.#sinceHud = 0;
     }
@@ -273,11 +348,11 @@ export class Table {
 
     stage.draw({
       arrows: busy || settings.arrows === "always",
-      board: session.board,
+      board: site.board,
       cursor: cursorShown ? cursor : undefined,
       grid: busy || cursorShown,
-      lead: session.leftover,
-      past: ghostsAshore(session),
+      lead: trial ? trial.leftover : session.leftover,
+      past: trial ? [] : ghostsAshore(session),
       preview,
       seconds,
     });
