@@ -5,6 +5,12 @@
   },
   "coverageAnalysis": "off",
   "mutate": [
+    "src/game/economy.ts",
+    "src/game/engine.ts",
+    "src/game/pieces.ts",
+    "src/game/plan.ts",
+    "src/game/route.ts",
+    "src/game/trials.ts",
     "src/interpret/**/*.ts",
     "src/terminal/achievements/store.ts",
     "src/terminal/format.ts",

@@ -1,0 +1,109 @@
+# Un token à la fois
+
+Les règles du jeu qu'ouvre `/surprise-me` : le plateau, les machines, les prix et les épreuves.
+
+**Pur et à pas fixes.** Ces modules ignorent le DOM, three.js, l'horloge et le hasard. Le même
+état donne toujours la même suite. C'est le troisième seam du projet.
+
+`src/game.ts` est la **façade** : l'affichage et les tests passent par cette porte. L'affichage
+lit l'état et appelle la façade pour le changer.
+
+## Language
+
+### Ce qui circule
+
+**Token** (`tokens`) :
+La monnaie du jeu. Le Modèle en rend à chaque bouchée.
+_Avoid_: jeton, pièce, argent.
+
+**Objet** (`item`) :
+Ce qu'une machine rend et ce qu'un tapis porte. Sept objets de production, puis le bit :
+donnée (`sample`), jeton (`chunk`), vecteur (`vector`), idée (`thought`), réponse (`answer`),
+action (`action`), monde (`world`), bit (`bit`).
+_Avoid_: ressource, matière, token pour un jeton. L'idée de `/propose` (`pending`) est autre chose.
+
+**Vrai, faux** (`truth`) :
+La valeur portée par chaque objet. Pour un bit, c'est le bit lui-même. Pour un autre objet, faux
+veut dire qu'une Carte graphique s'est trompée en amont.
+_Avoid_: erreur, valide, valeur (la valeur est un nombre de tokens).
+
+**Confiance** (`trust`) :
+La part de vrai dans ce que le Modèle a mangé récemment, entre 0 et 1. Elle multiplie les gains.
+_Avoid_: réputation, qualité.
+
+### Le plateau
+
+**Plateau** (`board`) :
+La grille où vivent les pièces. L'île en a un, chaque épreuve a le sien.
+_Avoid_: carte, terrain, grille.
+
+**Île** (`island`) :
+Le plateau de l'usine. Elle s'agrandit en cinq tailles (`ISLANDS`).
+
+**Pièce** (`piece`) :
+Tout ce qui occupe des cases. Quatre familles : machine, flux, logique, pièce fixe. Une pièce fixe
+ne se déplace pas et ne se vend pas.
+_Avoid_: bâtiment, entité, bloc.
+
+**Machine** (`machine`) :
+Une pièce qui transforme des objets. Box internet (`modem`), Petit PC (`computer`), Puce à vecteurs
+(`chip`), Lampe à lave (`lavaLamp`), Carte graphique (`gpu`), Agent (`agent`), Serveur-monde
+(`worldServer`), Grand Œil (`eye`).
+_Avoid_: usine (l'usine est l'ensemble des pièces posées). L'agent du navigateur (`tool`) est autre chose.
+
+**Pièce de flux** (`flow`) :
+Une pièce qui transporte : tapis (`belt`), Switch (`splitter`), Pont (`bridge`), Pare-feu
+(`filter`), Grue (`crane`).
+
+**Pièce de logique** (`logic`) :
+Une pièce d'épreuve qui calcule sur des bits : Transistor (`transistor`), Inverseur (`inverter`),
+Hub USB (`hub`), Barrette mémoire (`memory`).
+
+**Modèle** (`core`) :
+La pièce fixe au centre de l'île, qui mange les objets et rend des tokens.
+_Avoid_: cœur, cerveau, noyau.
+
+**Sens** (`turn`) :
+Le nombre de quarts de tour d'une pièce ou d'un déplacement. 0 va vers le bas du plan, 1 vers la
+droite, 2 vers le haut, 3 vers la gauche.
+_Avoid_: rotation, orientation, direction.
+
+**Port** (`port`) :
+Une case voisine d'une pièce, où un objet entre ou sort. Un rejet est la sortie de côté du
+Pare-feu. Le port dessiné sur le modèle 3D et le port du moteur sont la même donnée.
+_Avoid_: prise, bec, connecteur.
+
+**Tracé** (`route`) :
+Les cases d'un tapis que le joueur tire, avec un seul coude. Une case acceptée porte une action, une
+case refusée porte un **refus** (`refusal`) : sa raison. Un tracé se pose en entier ou pas du tout.
+_Avoid_: chemin, ligne, liaison.
+
+**Plan** (`plan`) :
+Des pièces écrites en texte, une case par signe. `plan.ts` donne l'alphabet.
+
+### Durer
+
+**Niveau** (`level`) :
+Le cran d'amélioration d'un maillon de la chaîne. Il augmente la valeur de tout objet fabriqué après
+lui.
+
+**Recherche** (`research`) :
+Un nœud du premier arbre. Il se paie en tokens et disparaît au réentraînement.
+
+**Poids** (`weight`) :
+La monnaie qui survit au réentraînement.
+_Avoid_: « budget de poids », qui parle des fichiers de la page.
+
+**Amélioration** (`upgrade`) :
+Un nœud du second arbre. Elle se paie en poids et reste pour toujours.
+
+**Réentraîner** (`retrain`) :
+Rendre l'usine, les tokens et les recherches contre des poids.
+_Avoid_: prestige, recommencer, replier.
+
+### Les épreuves
+
+**Épreuve** (`trial`) :
+Un plateau où le joueur bâtit un circuit. Les Piles (`battery`) donnent des bits, le Juge (`judge`)
+compare la suite reçue à la suite attendue. L'ordre des bits compte, leur vitesse ne compte pas.
+_Avoid_: niveau, puzzle, défi.

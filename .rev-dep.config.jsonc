@@ -25,7 +25,16 @@
           "pattern": "src/interpret/**/*",
           "deny": ["src/terminal/**/*", "src/app.ts"],
         },
-        { "name": "coquille", "pattern": "src/terminal/**/*", "deny": ["src/interpret/**/*"] },
+        {
+          "name": "coquille",
+          "pattern": "src/terminal/**/*",
+          "deny": ["src/interpret/**/*", "src/game/**/*"],
+        },
+        {
+          "name": "jeu",
+          "pattern": "src/game/**/*",
+          "deny": ["src/interpret/**/*", "src/terminal/**/*", "src/app.ts"],
+        },
       ],
       "circularImportsDetection": { "enabled": true, "ignoreTypeImports": true },
       "orphanFilesDetection": true,

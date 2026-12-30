@@ -303,9 +303,9 @@ Ces règles valent pour tout élément intérieur. `tests/browser/clavier.spec.t
 ### Le travail
 
 **Seam** (`seam`) :
-Point où le comportement se teste depuis l'extérieur. Ce projet en a exactement deux :
-l'interpréteur de commandes, testé sans navigateur, et la page servie, testée dans un
-navigateur réel. Terme technique conservé en anglais, employé tel quel dans les documents.
+Point où le comportement se teste depuis l'extérieur. Ce projet en a exactement trois :
+l'interpréteur de commandes et les règles du jeu, testés sans navigateur, et la page servie,
+testée dans un navigateur réel. Terme technique conservé en anglais, employé tel quel dans les documents.
 _Avoid_: couture, point de test, interface de test.
 
 **Libellé de test** (`test label`) :

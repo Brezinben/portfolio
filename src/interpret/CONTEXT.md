@@ -4,7 +4,7 @@ Ce qui transforme une ligne tapée en lignes à afficher et en descripteurs d'ef
 
 **Pur et synchrone.** Il ne touche pas au DOM, ne fait aucune requête, ne pose aucun
 minuteur. C'est ce qui permet de couvrir toutes les commandes sans navigateur, et c'est
-le premier des deux seams du projet.
+le premier des trois seams du projet.
 
 `src/interpret.ts` est la **façade** : la coquille et les tests unitaires passent par
 cette porte, jamais par un module de ce dossier. Elle n'exporte que ce qui a un
