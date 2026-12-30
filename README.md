@@ -45,7 +45,9 @@ bun essais/cout-moteur.js     # coût d'un pas du moteur
 node <chemin>/essais/gestes.mjs   # à lancer depuis un clone de main, où Playwright est installé
 ```
 
-`gestes.mjs` attend le jeu sur le port 4491. La variable `CROQUIS` donne une autre adresse.
+`essais/audit-boutons.mjs <scène>…` se lance de la même façon et relève chaque bouton : nom, taille,
+police, contraste. Les deux scripts attendent le jeu sur le port 4491. La variable `CROQUIS` donne une
+autre adresse.
 
 `bun essais/routeur.js` cherche de nouvelles solutions aux épreuves et écrase `jeu/solutions.js`.
 Le tirage change à chaque lancement : garde le fichier actuel si ses circuits te conviennent.
