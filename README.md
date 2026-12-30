@@ -1,7 +1,7 @@
 # Croquis : la faille et « Un token à la fois »
 
 Cette branche porte deux croquis jouables. Elle n'a aucun historique commun avec `main` et ne se
-fusionne pas. L'issue de spec du dépôt dit quoi construire ; cette branche montre à quoi cela
+fusionne pas. L'issue [#77](https://github.com/Brezinben/portfolio/issues/77) dit quoi construire ; cette branche montre à quoi cela
 ressemble et contient les règles exactes.
 
 ![L'usine complète, de nuit](captures/usine.jpg)
