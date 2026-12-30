@@ -107,6 +107,7 @@ export const openGame = async (host: HTMLElement, needs: GameNeeds): Promise<Ope
     text = readStored(),
     saved = text === undefined ? undefined : readSave(text),
     table = new Table({
+      away: saved ? (Date.now() - saved.at) / 1000 : 0,
       canvas,
       fineModels: isPhone ? undefined : assets.models.fine,
       frame,

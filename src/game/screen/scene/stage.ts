@@ -11,23 +11,26 @@ import {
   WebGLRenderer,
 } from "three";
 import { type Burst, Crumbs } from "./crumbs.ts";
-import type { Cell, Item, Piece } from "../../pieces.ts";
+import type { Item, Piece } from "../../pieces.ts";
 import { Ground, type Land } from "./ground.ts";
 import {
   type Look,
+  type SwayingPaint,
   bodyMaterial,
   createLook,
+  findPaint,
   glassMaterial,
   outlineMaterial,
+  swayPaint,
 } from "./materials.ts";
+import { ITEM_PAINTS } from "./palette.ts";
 import { type Models, loadModels, refineModels } from "./models.ts";
 import { Actors } from "./actors.ts";
 import { Batches } from "./batches.ts";
 import type { Board } from "../../engine.ts";
 import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
-import { Overlay } from "./overlay.ts";
-import type { Preview } from "../../hand.ts";
+import { Overlay, type OverlayFrame } from "./overlay.ts";
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
@@ -37,14 +40,12 @@ import { takePortraits } from "./portraits.ts";
 const ARROWS = "fleches",
   HALO = { radius: 0.35, strength: 0.5, threshold: 0.92 };
 
-export interface Frame {
+export interface Frame extends OverlayFrame {
   arrows: boolean;
   board: Board;
-  cursor: Cell | undefined;
   grid: boolean;
   // Le temps écoulé depuis le dernier pas du moteur.
   lead: number;
-  preview: Preview;
   // Le temps écoulé depuis la dernière image.
   seconds: number;
 }
@@ -75,6 +76,7 @@ export class Stage {
   readonly #renderer: WebGLRenderer;
   readonly #scene = new Scene();
   #size = "";
+  readonly #world: SwayingPaint | undefined;
   #style: StageStyle = { motion: 1, night: true, rich: true, theme: "dark" };
 
   private constructor(canvas: HTMLCanvasElement, renderer: WebGLRenderer, models: Models) {
@@ -82,6 +84,7 @@ export class Stage {
     this.#renderer = renderer;
     this.#look = createLook(models.paints);
     this.#models = models;
+    this.#world = findPaint(models.paints, ITEM_PAINTS.world);
     this.view = new View(canvas);
     this.#batches = new Batches(this.#scene, models, {
       glass: glassMaterial(models.paints),
@@ -154,10 +157,10 @@ export class Stage {
     this.#actors.taste(item);
   }
 
-  draw({ arrows, board, cursor, grid, lead, preview, seconds }: Frame): void {
+  draw({ arrows, board, cursor, grid, lead, past, preview, seconds }: Frame): void {
     const { motion, rich } = this.#style;
 
-    this.#now += seconds;
+    this.#pass(seconds);
     this.#resize();
     this.view.follow(seconds, motion);
     this.#dusk(seconds);
@@ -173,7 +176,7 @@ export class Stage {
     this.#batches.begin();
     this.#ground.draw(this.#batches, this.#now, motion);
     this.#actors.draw(board, this.#now, motion > 0 ? lead : 0);
-    this.#overlay.draw(preview, cursor, motion > 0 ? this.#now : 0);
+    this.#overlay.draw({ cursor, past, preview }, motion > 0 ? this.#now : 0);
     this.#batches.end();
     this.#crumbs.draw(seconds);
 
@@ -194,6 +197,14 @@ export class Stage {
     this.#composer.dispose();
     this.#renderer.dispose();
     this.#renderer.forceContextLoss();
+  }
+
+  #pass(seconds: number): void {
+    this.#now += seconds;
+
+    if (this.#world) {
+      swayPaint(this.#look, this.#world, this.#style.motion > 0 ? this.#now : 0);
+    }
   }
 
   // La nuit tombe en douceur, sauf quand le joueur refuse le mouvement.

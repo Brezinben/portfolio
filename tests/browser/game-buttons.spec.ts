@@ -12,6 +12,7 @@ const WIDTHS = [
     { name: "the island", open: undefined },
     { name: "the levels", open: "Améliorer" },
     { name: "the research tree", open: "Recherche" },
+    { name: "the retraining", open: "Réentraîner" },
     { name: "the options", open: "Options" },
   ] as const;
 
@@ -21,7 +22,10 @@ for (const viewport of WIDTHS) {
 
     for (const { name, open } of SCREENS) {
       test(`should keep each button of ${name} readable and within reach`, async ({ page }) => {
-        await openIsland(page, sessionWith({ researches: new Set(["fingers"]), tokens: 300 }));
+        await openIsland(
+          page,
+          sessionWith({ lifetime: 7e6, researches: new Set(["fingers"]), tokens: 300 }),
+        );
 
         if (open) {
           const button = page.getByRole("button", { name: new RegExp(`^${open}(?:,|$)`, "u") });

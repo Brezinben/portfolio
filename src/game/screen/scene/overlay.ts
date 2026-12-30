@@ -1,8 +1,9 @@
 // Ce qui se montre pendant un geste : les fantômes, les ports et le curseur du clavier.
 
 import { Color, Mesh, MeshStandardMaterial, RingGeometry, type Scene } from "three";
-import type { Preview, ShownPort } from "../../hand.ts";
-import { Batches } from "./batches.ts";
+import type { Ghost, Preview, ShownPort } from "../../hand.ts";
+import { Batches, type Pose } from "./batches.ts";
+import type { Blueprint } from "../../blueprint.ts";
 import type { Cell } from "../../pieces.ts";
 import { MODELS } from "./palette.ts";
 import type { Models } from "./models.ts";
@@ -10,6 +11,11 @@ import { PIECES } from "../../data.ts";
 import { type Look, ghostMaterial } from "./materials.ts";
 
 const SMALL_SIGN = 0.75,
+  poseOf = ({ kind, turn, x, y }: Pick<Ghost, "kind" | "turn" | "x" | "y">): Pose => {
+    const { size } = PIECES[kind];
+
+    return { heading: (turn * Math.PI) / 2, height: 0.04, x: x + size / 2, z: y + size / 2 };
+  },
   STEPS = [
     [0, 1],
     [1, 0],
@@ -24,10 +30,18 @@ interface OverlayPaint {
   signs: Batches;
 }
 
+export interface OverlayFrame {
+  cursor: Cell | undefined;
+  // L'ancienne usine, tant qu'elle se rebâtit.
+  past: ReadonlyArray<Blueprint>;
+  preview: Preview;
+}
+
 export class Overlay {
   readonly #cursor: Mesh;
   readonly #models: Models;
   readonly #no: Batches;
+  readonly #past: Batches;
   readonly #signs: Batches;
   readonly #yes: Batches;
 
@@ -38,6 +52,10 @@ export class Overlay {
       material: ghostMaterial(look, new Color("#1fae7a")),
     });
     this.#no = new Batches(scene, models, { material: ghostMaterial(look, new Color("#ff2d1f")) });
+    // Bleu : l'ancienne usine attend ses tokens. Vert et rouge répondent à un geste.
+    this.#past = new Batches(scene, models, {
+      material: ghostMaterial(look, new Color("#4c7dff")),
+    });
     // Un anneau à quatre côtés est un cadre carré.
     this.#cursor = new Mesh(
       new RingGeometry(0.6, 0.72, 4, 1, Math.PI / 4),
@@ -47,9 +65,10 @@ export class Overlay {
     scene.add(this.#cursor);
   }
 
-  draw({ ghosts, ports }: Preview, cursor: Cell | undefined, time: number): void {
-    this.#drawGhosts(ghosts);
-    this.#drawPorts(ports, time);
+  draw({ cursor, past, preview }: OverlayFrame, time: number): void {
+    this.#drawPast(past);
+    this.#drawGhosts(preview.ghosts);
+    this.#drawPorts(preview.ports, time);
     this.#cursor.visible = cursor !== undefined;
 
     if (cursor) {
@@ -57,13 +76,24 @@ export class Overlay {
     }
   }
 
+  #drawPast(blueprints: ReadonlyArray<Blueprint>): void {
+    this.#past.begin();
+
+    for (const blueprint of blueprints) {
+      this.#past.draw({ model: MODELS[blueprint.kind], pose: poseOf(blueprint) });
+    }
+
+    this.#past.end();
+  }
+
   #drawGhosts(ghosts: Preview["ghosts"]): void {
     this.#yes.begin();
     this.#no.begin();
 
-    for (const { kind, ok, turn, x, y } of ghosts) {
-      const { size } = PIECES[kind],
-        pose = { heading: (turn * Math.PI) / 2, height: 0.04, x: x + size / 2, z: y + size / 2 };
+    for (const ghost of ghosts) {
+      const { kind, ok } = ghost,
+        { size } = PIECES[kind],
+        pose = poseOf(ghost);
 
       (ok ? this.#yes : this.#no).draw({ model: MODELS[kind], pose });
 

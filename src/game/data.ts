@@ -394,7 +394,7 @@ export const RESEARCHES: Record<ResearchId, TreeNode<ResearchId>> = {
     row: 1,
     text: "Débloque le Petit PC.",
     unlocks: ["computer"],
-    year: "1950",
+    year: "2015",
   },
   crane: {
     after: ["filter"],

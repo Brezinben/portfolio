@@ -71,3 +71,11 @@ export const gear = (): SVGSVGElement => {
     svg("circle", { cx: "12", cy: "12", r: "2.2" }),
   );
 };
+
+// Une flèche qui fait le tour : l'usine repart du début.
+export const renewal = (): SVGSVGElement => {
+  return drawn(
+    svg("path", { d: "M19.5 12a7.5 7.5 0 1 1-2.2-5.3" }),
+    svg("path", { d: "M19.8 3.2v4.4h-4.4" }),
+  );
+};

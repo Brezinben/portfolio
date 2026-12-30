@@ -33,7 +33,19 @@ export {
   step,
 } from "./game/engine.ts";
 export { type Purse, layRoute, planRoute } from "./game/route.ts";
-export { type Session, advance, clickCore, newSession, research } from "./game/session.ts";
+export {
+  type Session,
+  advance,
+  clickCore,
+  comeBack,
+  finish,
+  ghostsAshore,
+  isEndingDue,
+  newSession,
+  research,
+  retrainFactory,
+  upgrade,
+} from "./game/session.ts";
 export {
   aimAt,
   cancel,
@@ -46,7 +58,7 @@ export {
   pull,
   turnHand,
 } from "./game/hand.ts";
-export { advice } from "./game/advice.ts";
+export { advice, lackText } from "./game/advice.ts";
 export { type Settings, readSave, writeSave } from "./game/save.ts";
 export { buildPlan } from "./game/plan.ts";
 export { openTrial, readTrial, showSolution, startTrial, stopTrial } from "./game/trials.ts";

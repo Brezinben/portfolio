@@ -117,11 +117,12 @@ const collect = (nodes: ReadonlyArray<Node>, key: NumberKey): Array<number> => {
     return values.reduce((total, value) => {
       return total + value;
     }, 0);
-  },
-  // La racine freine la boucle « poids, tokens, poids ». Sans elle, la fin arrive en cinq heures.
-  weightBonus = (earned: number): number => {
-    return Math.sqrt(1 + earned);
   };
+
+// La racine freine la boucle « poids, tokens, poids ». Sans elle, la fin arrive en cinq heures.
+export const weightBonus = (earned: number): number => {
+  return Math.sqrt(1 + earned);
+};
 
 export const effectsOf = (game: Game): Effects => {
   const nodes: ReadonlyArray<Node> = [
@@ -239,7 +240,7 @@ export const piecePrice = (effects: Effects, kind: PricedKind, placed: number): 
   return Math.ceil(price * (1 + (growth - 1) * effects.growth) ** placed);
 };
 
-const isPriced = (kind: PieceKind): kind is PricedKind => {
+export const isPriced = (kind: PieceKind): kind is PricedKind => {
   return Object.hasOwn(PRICED, kind);
 };
 
@@ -408,13 +409,27 @@ export const pendingWeights = (game: Game): number => {
   return Math.max(0, earned - game.weightsEarned);
 };
 
+// Ce qu'il reste à gagner avant un poids de plus.
+export const tokensToNextWeight = (game: Game): number => {
+  const next = game.weightsEarned + pendingWeights(game) + 1;
+
+  return TOKENS_PER_WEIGHT * next ** (1 / WEIGHT_CURVE) - game.lifetime;
+};
+
+// Les recherches qui survivent à un réentraînement.
+export const keptResearches = (game: Game): Array<ResearchId> => {
+  const { keptRows } = effectsOf(game);
+
+  return [...game.researches].filter((id) => {
+    return keptRows > 0 && RESEARCHES[id].row <= keptRows;
+  });
+};
+
 // Rend les poids gagnés. Le plateau se vide à part.
 export const retrain = (game: Game): number => {
   const gain = pendingWeights(game),
-    { keptIslands, keptRows, start } = effectsOf(game),
-    kept = [...game.researches].filter((id) => {
-      return keptRows > 0 && RESEARCHES[id].row <= keptRows;
-    });
+    kept = keptResearches(game),
+    { keptIslands, start } = effectsOf(game);
 
   Object.assign(game, {
     island: Math.min(ISLANDS.length - 1, keptIslands),

@@ -25,8 +25,8 @@ const dice = (seed: number): (() => number) => {
       return state / 2_147_483_647;
     };
   },
-  performer = (id: number, x: number): Performer => {
-    return { id, idle: false, seconds: PLAY, size: 2, x, y: 0 };
+  performer = (id: number, x: number, y = 0): Performer => {
+    return { id, idle: false, seconds: PLAY, size: 2, x, y };
   },
   watch = (performers: ReadonlyArray<Performer>, options: { most?: number } = {}): Watched => {
     const rhythm = new Rhythm({ random: dice(7), rest: [5, 10], ...options }),
@@ -50,6 +50,18 @@ const dice = (seed: number): (() => number) => {
 
     return { most, starts };
   };
+
+// Combien de ces deux machines bougent quand leur tour vient en même temps.
+const together = (x: number, y: number): number => {
+  const rhythm = new Rhythm({
+    random: () => {
+      return 0;
+    },
+    rest: [5, 10],
+  });
+
+  return rhythm.at([performer(1, 10, 10), performer(2, x, y)], 1).size;
+};
 
 describe("the rhythm of the machines", () => {
   it("should rest from five to ten seconds between two moves", () => {
@@ -89,6 +101,18 @@ describe("the rhythm of the machines", () => {
     assert.ok(watch(distant).most > 1);
     assert.equal(watch(distant, { most: 1 }).most, 1);
   });
+
+  for (const [name, x, y] of [
+    ["to the right", 13, 10],
+    ["to the left", 7, 10],
+    ["below", 10, 13],
+    ["above", 10, 7],
+  ] as const) {
+    it(`should move two machines together once they stand three cells apart ${name}`, () => {
+      assert.equal(together(x, y), 2);
+      assert.equal(together(x - Math.sign(x - 10), y - Math.sign(y - 10)), 1);
+    });
+  }
 
   it("should keep a stopped machine still", () => {
     assert.deepEqual(watch([{ ...performer(1, 0), idle: true }]).starts, []);

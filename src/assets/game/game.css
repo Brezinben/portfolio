@@ -520,7 +520,59 @@ canvas[data-placing] {
   flex-shrink: 0;
 }
 
-.content > .forest {
+.content > .eraser {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 20px;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 16px;
+  border-top: 1.5px solid var(--line);
+}
+
+.harvest {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 20px;
+  align-items: center;
+}
+
+.harvest strong {
+  font-size: 46px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.harvest > div {
+  flex: 1;
+  min-width: 220px;
+}
+
+.balance {
+  margin-top: 10px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px 32px;
+  font-size: 18px;
+}
+
+.balance ul {
+  padding: 0;
+  margin: 8px 0 0;
+  list-style: none;
+}
+
+.balance li {
+  padding: 6px 0;
+  border-top: 1.5px solid var(--line);
+}
+
+.balance .actions {
+  grid-column: 1 / -1;
+  justify-content: space-between;
+}
+
+.forest {
   flex-shrink: 1;
 }
 
@@ -838,12 +890,24 @@ kbd {
     padding: 4px 6px;
   }
 
+  .offer.upright {
+    width: 86px;
+  }
+
+  .offer.upright b {
+    font-size: 13px;
+  }
+
   .panel {
     padding: 20px 16px;
   }
 
   .panel h2 {
     font-size: 30px;
+  }
+
+  .balance {
+    grid-template-columns: 1fr;
   }
 
   .detail {

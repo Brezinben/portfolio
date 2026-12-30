@@ -125,6 +125,18 @@ Un nœud du second arbre. Elle se paie en poids et reste pour toujours.
 Rendre l'usine, les tokens et les recherches contre des poids.
 _Avoid_: prestige, recommencer, replier.
 
+**Fantôme** (`ghost`) :
+L'image d'une pièce qui n'est pas posée. Verte ou rouge, elle répond au geste du joueur. Bleue, elle
+montre l'ancienne usine, qui se rebâtit pièce par pièce après un réentraînement.
+_Avoid_: aperçu, brouillon.
+
+**Absence** (`away`) :
+Le temps passé loin de la partie. L'usine le paie à sa dernière cadence, dans une limite d'heures.
+_Avoid_: sieste, mode hors ligne.
+
+**Fin** (`ending`) :
+La réponse du joueur quand le Grand Œil a mangé assez de mondes. La partie continue après elle.
+
 ### Les épreuves
 
 **Épreuve** (`trial`) :

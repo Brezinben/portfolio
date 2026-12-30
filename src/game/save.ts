@@ -2,20 +2,11 @@
 //
 // Les objets en route ne se gardent pas : l'usine se remplit de nouveau en quelques secondes.
 
-import {
-  type ChainKind,
-  ISLANDS,
-  ITEMS,
-  PRICED,
-  type PricedKind,
-  RESEARCHES,
-  TRIALS,
-  UPGRADES,
-} from "./data.ts";
-import type { FilterKeep, Piece, Turn } from "./pieces.ts";
-import { type Session, newSession } from "./session.ts";
+import { type ChainKind, ISLANDS, ITEMS, PRICED, RESEARCHES, TRIALS, UPGRADES } from "./data.ts";
+import { type Blueprint, blueprintOf, placeBlueprint } from "./blueprint.ts";
+import type { FilterKeep, Turn } from "./pieces.ts";
+import { type Session, newSession, rememberIncome } from "./session.ts";
 import type { Game } from "./economy.ts";
-import { place } from "./engine.ts";
 
 const VERSION = 1;
 
@@ -27,15 +18,6 @@ export interface Settings {
   rich: boolean;
   sound: boolean;
   theme: string;
-}
-
-// Une pièce de l'usine, réduite à ce qui permet de la poser de nouveau.
-export interface Blueprint {
-  keep: FilterKeep | undefined;
-  kind: PricedKind;
-  turn: Turn;
-  x: number;
-  y: number;
 }
 
 export interface Saved {
@@ -52,6 +34,7 @@ type SavedGame = { [Key in keyof Game]: Listed<Game[Key]> };
 interface SaveFile {
   at: number;
   game: SavedGame;
+  ghosts: Array<Blueprint>;
   income: number;
   plan: Array<Blueprint>;
   settings: Settings;
@@ -165,6 +148,7 @@ const isItemKind = keyOf(ITEMS),
       weightsEarned: isAmount,
       worlds: isAmount,
     }),
+    ghosts: listOf(isBlueprint),
     income: isAmount,
     plan: listOf(isBlueprint),
     settings: shapeOf<Settings>({
@@ -176,33 +160,10 @@ const isItemKind = keyOf(ITEMS),
       theme: isText,
     }),
     version: oneOf(VERSION),
-  }),
-  isPriced = (kind: string): kind is PricedKind => {
-    return Object.hasOwn(PRICED, kind);
-  };
-
-const blueprintOf = (piece: Piece): Array<Blueprint> => {
-  const { kind, turn, x, y } = piece,
-    keep = piece.kind === "filter" ? piece.keep : undefined;
-
-  return isPriced(kind) ? [{ keep, kind, turn, x, y }] : [];
-};
-
-const placeBlueprint = (
-  session: Session,
-  { keep, kind, turn, x, y }: Blueprint,
-): Piece | undefined => {
-  const piece = place(session.board, { kind, turn, x, y });
-
-  if (piece?.kind === "filter" && keep) {
-    piece.keep = keep;
-  }
-
-  return piece;
-};
+  });
 
 export const writeSave = ({ at, session, settings }: Saved): string => {
-  const { board, game, income } = session,
+  const { board, game, ghosts, income } = session,
     file: SaveFile = {
       at,
       game: {
@@ -211,6 +172,7 @@ export const writeSave = ({ at, session, settings }: Saved): string => {
         trials: [...game.trials],
         upgrades: [...game.upgrades],
       },
+      ghosts,
       income,
       plan: [...board.pieces.values()].flatMap((piece) => {
         return blueprintOf(piece);
@@ -240,7 +202,7 @@ export const readSave = (text: string): Saved | undefined => {
     return undefined;
   }
 
-  const { at, game, income, plan, settings } = file,
+  const { at, game, ghosts, income, plan, settings } = file,
     session = newSession({
       ...game,
       ending: game.ending,
@@ -249,11 +211,12 @@ export const readSave = (text: string): Saved | undefined => {
       upgrades: new Set(game.upgrades),
     });
 
-  session.income = income;
+  session.ghosts = ghosts;
+  rememberIncome(session, income);
 
   // Une pièce qui ne tient plus sur l'île se perd seule : le reste de la partie s'ouvre.
   for (const blueprint of plan) {
-    placeBlueprint(session, blueprint);
+    placeBlueprint(session.board, blueprint);
   }
 
   return { at, session, settings };

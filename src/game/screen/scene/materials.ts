@@ -34,6 +34,34 @@ export const createLook = (paints: ReadonlyArray<Paint>): Look => {
   };
 };
 
+// Le Monde est l'objet le plus rare : sa lueur va et vient entre son vert et ce turquoise.
+const TURQUOISE = new Color("#12b8e6"),
+  SWAY_SECONDS = 9;
+
+export const swayPaint = (look: Look, { color, index }: SwayingPaint, now: number): void => {
+  const part = (1 - Math.cos((now * 2 * Math.PI) / SWAY_SECONDS)) / 2,
+    { b, g, r } = color.clone().lerp(TURQUOISE, part);
+
+  look.paints.value[index]?.setX(r).setY(g).setZ(b);
+};
+
+export interface SwayingPaint {
+  color: Color;
+  index: number;
+}
+
+export const findPaint = (
+  paints: ReadonlyArray<Paint>,
+  wanted: string,
+): SwayingPaint | undefined => {
+  const index = paints.findIndex(({ name }) => {
+      return name === wanted;
+    }),
+    paint = paints[index];
+
+  return paint && { color: paint.color, index };
+};
+
 const VERTEX_HEAD = `
 attribute float aPaint;
 attribute float aShade;

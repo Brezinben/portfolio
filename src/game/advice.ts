@@ -98,7 +98,11 @@ const works = ({ board }: Session, kind: MachineKind): boolean => {
 
 // La prochaine étape. Il y en a toujours une.
 export const advice = (session: Session): string => {
-  const { board, effects, game } = session;
+  const { board, effects, game, ghosts } = session;
+
+  if (ghosts.length > 0) {
+    return `Ton usine se rebâtit. Encore ${ghosts.length} pièce${ghosts.length > 1 ? "s" : ""}.`;
+  }
 
   if (countOf(board, "modem") === 0) {
     return game.tokens < MACHINES.modem.price

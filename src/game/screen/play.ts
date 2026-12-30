@@ -20,6 +20,7 @@ import { PIECES, PRICED, type PricedKind } from "../data.ts";
 import { countOf, pieceAt, rotate } from "../engine.ts";
 import { piecePrice, sell, short } from "../economy.ts";
 import type { Settings } from "../save.ts";
+import { Sound } from "./sound.ts";
 import { lackText } from "../advice.ts";
 import type { Stage } from "./scene/stage.ts";
 import type { Voice } from "./voice.ts";
@@ -54,6 +55,7 @@ export class Play {
   readonly hand: Hand = newHand();
   readonly session: Session;
   readonly settings: Settings;
+  readonly sound: Sound;
   readonly stage: Stage;
   readonly voice: Voice;
   #feedingAt: Cell | undefined;
@@ -63,6 +65,7 @@ export class Play {
   constructor({ session, settings, stage, voice }: PlayNeeds) {
     this.session = session;
     this.settings = settings;
+    this.sound = new Sound(settings);
     this.stage = stage;
     this.voice = voice;
     this.cursor = this.#coreCenter();
@@ -235,6 +238,7 @@ export class Play {
       gain = clickCore(session);
 
     voice.fly(`+${short(gain)}`, at);
+    this.sound.plop({ pitch: 260, seconds: 0.07, volume: 0.06 });
 
     if (core) {
       stage.bump(core);
@@ -260,11 +264,14 @@ export class Play {
     if (outcome.type === "refused") {
       voice.say(outcome.reason);
     } else if (outcome.type === "sold") {
+      this.sound.plop({ pitch: 180, seconds: 0.16 });
       const { kind, size, x, y } = outcome.piece;
 
       stage.burst({ color: "#7fa8ff", count: 8 * size, x: x + size / 2, y: 0.4, z: y + size / 2 });
       voice.announce(`${PIECES[kind].name} : revendu, ${short(outcome.price)} tokens.`);
     } else if (outcome.type === "placed") {
+      this.sound.plop();
+
       for (const { x, y } of outcome.cells) {
         const piece = this.pieceAt({ x, y }),
           size = piece?.size ?? 1;

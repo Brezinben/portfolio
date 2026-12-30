@@ -6,6 +6,8 @@ import {
   advance,
   advice,
   clickCore,
+  ghostsAshore,
+  lackText,
   newSession,
   place,
   research,
@@ -165,4 +167,38 @@ it("should name the trial that locks the next machine, then run out of advice", 
   progress(session);
 
   assert.equal(advice(session), "Nourris l'Œil. Ou pas.");
+});
+
+it("should say « token » in the singular for a single one", () => {
+  assert.equal(lackText(0.2), "Il te manque 1 token.");
+  assert.equal(lackText(1), "Il te manque 1 token.");
+  assert.equal(lackText(2), "Il te manque 2 tokens.");
+});
+
+it("should keep naming a machine until it has made something", () => {
+  const session = newSession();
+
+  feedCore(session);
+  run(session, 20);
+  assert.ok(
+    research(Object.assign(session, { game: { ...session.game, tokens: 1e6 } }), "fingers"),
+  );
+  assert.ok(research(session, "computer"));
+
+  const before = advice(session);
+
+  assert.ok(place(session.board, { kind: "computer", turn: 0, x: 20, y: 12 }));
+  assert.match(before, /Petit PC/u);
+  assert.equal(advice(session), before);
+});
+
+it("should count the pieces that wait to come back", () => {
+  const session = newSession(),
+    ghost = { keep: undefined, kind: "belt", turn: 0, x: 0, y: 0 } as const;
+
+  session.ghosts = [ghost, ghost];
+  assert.equal(advice(session), "Ton usine se rebâtit. Encore 2 pièces.");
+  session.ghosts = [ghost];
+  assert.equal(advice(session), "Ton usine se rebâtit. Encore 1 pièce.");
+  assert.deepEqual(ghostsAshore(session), [], "the sea shows no ghost");
 });

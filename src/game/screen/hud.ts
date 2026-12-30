@@ -1,7 +1,7 @@
 // Ce qui entoure l'île : le compteur, les deux tiroirs et la barre du bas.
 
 import { type OfferButton, choiceGroup, offerButton } from "./buttons.ts";
-import { type Portraits, el, gear, picture, write } from "./elements.ts";
+import { type Portraits, el, gear, picture, renewal, write } from "./elements.ts";
 import {
   CHAIN,
   type ChainKind,
@@ -12,7 +12,14 @@ import {
   RESEARCH_IDS,
 } from "../data.ts";
 import { ITEM_MODELS, MODELS } from "./scene/palette.ts";
-import { growIsland, levelPrice, raiseLevel, researchState, short } from "../economy.ts";
+import {
+  growIsland,
+  levelPrice,
+  pendingWeights,
+  raiseLevel,
+  researchState,
+  short,
+} from "../economy.ts";
 import type { Play } from "./play.ts";
 import { countOf } from "../engine.ts";
 
@@ -23,7 +30,7 @@ const SHOP: ReadonlyArray<readonly [string, ReadonlyArray<PricedKind>]> = [
   // Au-delà, un nombre lu chiffre par chiffre ne dit plus rien.
   SPOKEN_LIMIT = 1e6;
 
-export type PanelName = "options" | "research";
+export type PanelName = "options" | "research" | "retrain";
 
 export interface HudHooks {
   islandGrew: () => void;
@@ -68,6 +75,7 @@ export class Hud {
   readonly #portraits: Portraits;
   readonly #rate = el("span", { class: "rate" });
   readonly #research: OfferButton;
+  readonly #retrain: OfferButton;
   readonly #shop = new Map<PricedKind, OfferButton>();
   readonly #shopList = el("div", { class: "list" });
   readonly #total = el("strong", { class: "total" });
@@ -85,6 +93,13 @@ export class Hud {
       picture(portraits, ITEM_MODELS.thought),
       () => {
         hooks.open("research");
+      },
+      "upright",
+    );
+    this.#retrain = offerButton(
+      renewal(),
+      () => {
+        hooks.open("retrain");
       },
       "upright",
     );
@@ -147,6 +162,7 @@ export class Hud {
         "nav",
         { "aria-label": "Menus", class: "glass bar" },
         this.#research.element,
+        this.#retrain.element,
         this.#island.element,
         this.#options.element,
       ),
@@ -219,7 +235,9 @@ export class Hud {
       const { game } = this.#play.session,
         missing = levelPrice(game, kind) - game.tokens;
 
-      if (!raiseLevel(game, kind)) {
+      if (raiseLevel(game, kind)) {
+        this.#play.sound.plop({ pitch: 420 });
+      } else {
         this.#play.lack(missing);
       }
 
@@ -283,8 +301,17 @@ export class Hud {
       ready = RESEARCH_IDS.filter((id) => {
         return researchState(game, id) === "ready";
       }).length,
+      weights = pendingWeights(game),
       next = ISLANDS[game.island + 1];
 
+    // Un bouton sans effet au premier jour n'apprend rien : il arrive avec le premier poids.
+    this.#retrain.element.hidden = weights === 0 && game.retrains === 0;
+    this.#retrain.show({
+      name: "Réentraîner",
+      spoken: `Réentraîner, ${short(weights)} poids à gagner`,
+      status: `+${short(weights)} poids`,
+      tokens: game.tokens,
+    });
     this.#research.show({
       badge: ready,
       name: "Recherche",
@@ -297,7 +324,7 @@ export class Hud {
       price: next?.price ?? 0,
       spoken: next ? `Agrandir l'île, ${spoken(next.price)}` : "Agrandir l'île, déjà au plus grand",
       tokens: game.tokens,
-      ...(!next && { status: "Au plus grand" }),
+      ...(!next && { status: "Maximum" }),
     });
   }
 
@@ -308,6 +335,7 @@ export class Hud {
     if (!next) {
       this.#play.voice.say("L'île ne peut plus grandir.");
     } else if (growIsland(game)) {
+      this.#play.sound.plop({ pitch: 120, seconds: 0.4 });
       this.#hooks.islandGrew();
     } else {
       this.#play.lack(next.price - game.tokens);

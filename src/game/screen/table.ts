@@ -3,13 +3,15 @@
 import { BOARD_SIDE, ISLANDS } from "../data.ts";
 import { Hud, type PanelName } from "./hud.ts";
 import { Play, type PlayNeeds } from "./play.ts";
-import { openOptions, openResearch } from "./panels.ts";
 import { Sheet } from "./sheet.ts";
+import { comeBack, ghostsAshore, isEndingDue, newSession } from "../session.ts";
+import { openEnding, openResearch, openRetrain } from "./panels.ts";
+import { openOptions } from "./options.ts";
 import { advice } from "../advice.ts";
 import { listenToKeys } from "./keyboard.ts";
 import { listenToPointer } from "./gestures.ts";
 import { previewOf } from "../hand.ts";
-import { tune } from "../economy.ts";
+import { short, tune } from "../economy.ts";
 import { writeSave } from "../save.ts";
 
 const SAVE_EVERY = 10,
@@ -24,6 +26,8 @@ const SAVE_EVERY = 10,
   FAST_FRAME = 1 / 50;
 
 export interface TableNeeds extends PlayNeeds {
+  // Le temps passé loin de la partie avant cette visite, en secondes.
+  away: number;
   canvas: HTMLCanvasElement;
   // La meilleure finesse, à charger si la carte graphique suit.
   fineModels: string | undefined;
@@ -35,6 +39,8 @@ export interface TableNeeds extends PlayNeeds {
 }
 
 export class Table {
+  // La dernière question se pose une fois par visite : le joueur peut fermer et réfléchir.
+  #endingAsked = false;
   readonly #hud: Hud;
   #last = performance.now();
   readonly #needs: TableNeeds;
@@ -68,6 +74,11 @@ export class Table {
   }
 
   start(): void {
+    this.#welcomeBack(this.#needs.away);
+    this.#tick();
+  }
+
+  #tick(): void {
     requestAnimationFrame((now) => {
       this.#frame(now);
     });
@@ -76,7 +87,25 @@ export class Table {
   close(): void {
     this.#save();
     this.#stopping.abort();
+    void this.#play.sound.close();
     this.#needs.stage.dispose();
+  }
+
+  #welcomeBack(seconds: number): void {
+    const { session, voice } = this.#needs,
+      gain = comeBack(session, seconds);
+
+    if (gain >= 1) {
+      voice.say(`Pendant ton absence, l'usine a gagné ${short(gain)} tokens.`, 9);
+    }
+  }
+
+  // L'usine a changé d'un coup : l'île reprend sa taille, les tiroirs leur contenu.
+  #reset(): void {
+    this.#play.letGo();
+    this.#frameIsland();
+    this.#hud.refresh();
+    this.#save();
   }
 
   #save(): void {
@@ -107,7 +136,7 @@ export class Table {
     );
   }
 
-  #open(panel: PanelName): void {
+  #open(panel: PanelName | "ending"): void {
     const { leave, root, stage } = this.#needs,
       common = {
         closed: () => {
@@ -123,11 +152,25 @@ export class Table {
 
     if (panel === "research") {
       openResearch(common);
+    } else if (panel === "retrain") {
+      openRetrain({
+        ...common,
+        retrained: () => {
+          this.#reset();
+        },
+      });
+    } else if (panel === "ending") {
+      openEnding(common);
     } else {
       openOptions({
         ...common,
         changed: () => {
           this.#dress();
+        },
+        erase: () => {
+          Object.assign(this.#needs.session, newSession());
+          this.#endingAsked = false;
+          this.#reset();
         },
         leave,
       });
@@ -186,6 +229,19 @@ export class Table {
     }
   }
 
+  // Ce qui revient de temps en temps : la dernière question et la sauvegarde.
+  #keepUp(): void {
+    if (isEndingDue(this.#needs.session) && !this.#endingAsked) {
+      this.#endingAsked = true;
+      this.#open("ending");
+    }
+
+    if (this.#sinceSave >= SAVE_EVERY) {
+      this.#save();
+      this.#sinceSave = 0;
+    }
+  }
+
   #frame(now: number): void {
     if (this.#stopping.signal.aborted) {
       return;
@@ -193,12 +249,15 @@ export class Table {
 
     const { session, settings, stage, voice } = this.#needs,
       { busy, cursor, cursorShown, hand } = this.#play,
-      seconds = Math.min(LONGEST_FRAME, (now - this.#last) / 1000),
+      elapsed = (now - this.#last) / 1000,
+      seconds = Math.min(LONGEST_FRAME, elapsed),
       preview = previewOf(session, hand);
 
     this.#last = now;
     this.#sinceHud += seconds;
     this.#sinceSave += seconds;
+    // Un onglet caché ne reçoit plus d'image : son absence se paie au retour.
+    this.#welcomeBack(elapsed);
     this.#play.advance(seconds);
     this.#sheet.refresh();
     void this.#tryFineModels(seconds);
@@ -210,10 +269,7 @@ export class Table {
       this.#sinceHud = 0;
     }
 
-    if (this.#sinceSave >= SAVE_EVERY) {
-      this.#save();
-      this.#sinceSave = 0;
-    }
+    this.#keepUp();
 
     stage.draw({
       arrows: busy || settings.arrows === "always",
@@ -221,9 +277,10 @@ export class Table {
       cursor: cursorShown ? cursor : undefined,
       grid: busy || cursorShown,
       lead: session.leftover,
+      past: ghostsAshore(session),
       preview,
       seconds,
     });
-    this.start();
+    this.#tick();
   }
 }

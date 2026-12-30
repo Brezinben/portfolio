@@ -5,6 +5,7 @@ import {
   type Settings,
   TRIAL_IDS,
   UPGRADE_IDS,
+  advance,
   buildPlan,
   newGame,
   newSession,
@@ -139,3 +140,29 @@ for (const [reason, text] of DAMAGED) {
     assert.equal(readSave(text), undefined);
   });
 }
+
+it("should not forget the income of a factory closed as soon as it was opened", () => {
+  const session = newSession();
+
+  session.income = 40;
+
+  const once = readSave(save(session));
+
+  assert.ok(once);
+  advance(once.session, 0.4);
+  assert.equal(once.session.income, 40);
+
+  for (let index = 0; index < 700; index += 1) {
+    advance(once.session, 0.1);
+  }
+
+  assert.equal(once.session.income, 0, "an empty factory stops earning after a minute");
+});
+
+it("should keep the pieces that wait to come back, filter setting included", () => {
+  const session = newSession();
+
+  session.ghosts = [{ keep: "false", kind: "filter", turn: 2, x: 20, y: 12 }];
+
+  assert.deepEqual(readSave(save(session))?.session.ghosts, session.ghosts);
+});

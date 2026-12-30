@@ -7,11 +7,13 @@ export interface Panel {
   close: () => void;
   // Remplace tout ce qui suit le titre.
   fill: (...content: ReadonlyArray<Node>) => void;
+  // Reprend le focus quand le bouton qui l'avait a disparu avec l'ancien contenu.
+  focus: () => void;
 }
 
 export const openPanel = (root: ParentNode, title: string, onClose: () => void): Panel => {
   const body = el("div", { class: "content" }),
-    dialog = el("dialog", { "aria-label": title, class: "panel" }),
+    dialog = el("dialog", { "aria-label": title, class: "panel", tabindex: "-1" }),
     close = (): void => {
       dialog.close();
     };
@@ -34,6 +36,9 @@ export const openPanel = (root: ParentNode, title: string, onClose: () => void):
     close,
     fill: (...content) => {
       body.replaceChildren(...content);
+    },
+    focus: () => {
+      dialog.focus();
     },
   };
 };

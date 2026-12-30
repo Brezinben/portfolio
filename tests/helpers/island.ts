@@ -4,6 +4,7 @@ import {
   type Game,
   type PricedKind,
   type Session,
+  isEndingDue,
   newGame,
   newSession,
   place,
@@ -65,12 +66,16 @@ export const quietPage = async (page: Page): Promise<void> => {
   });
 };
 
-export const openIsland = async (page: Page, session?: Session): Promise<Locator> => {
+export const openIsland = async (
+  page: Page,
+  session?: Session,
+  savedAt = Date.now(),
+): Promise<Locator> => {
   await quietPage(page);
 
   if (session) {
     const text = writeSave({
-      at: Date.now(),
+      at: savedAt,
       session,
       settings: {
         arrows: "placing",
@@ -97,7 +102,15 @@ export const openIsland = async (page: Page, session?: Session): Promise<Locator
 
   const island = page.getByRole("application", { name: /^L'île/u });
 
-  await expect(island).toBeFocused({ timeout: 20_000 });
+  // La dernière question s'ouvre d'elle-même et prend le focus de l'île.
+  await expect(session && isEndingDue(session) ? page.getByRole("dialog") : island).toBeVisible({
+    timeout: 20_000,
+  });
+
+  if (!session || !isEndingDue(session)) {
+    await expect(island).toBeFocused({ timeout: 20_000 });
+  }
+
   // Le démarrage du terminal finit derrière le jeu, et axe lit toute la page.
   await expect(page.locator("[data-boot]")).toHaveCount(0, { timeout: 10_000 });
 
