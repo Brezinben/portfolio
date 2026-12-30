@@ -56,7 +56,7 @@ const ROOT = fileURLToPath(new URL("../", import.meta.url)),
     "robots.txt",
     "sitemap.xml",
   ]),
-  STAMPED_EXTENSIONS = new Set([".css", ".js", ".pdf", ".png", ".svg", ".woff2"]),
+  STAMPED_EXTENSIONS = new Set([".css", ".js", ".pdf", ".png", ".svg", ".wasm", ".woff2"]),
   PAGES = ["404.html", "index.html", "texte.html"],
   // Un chunk paresseux prend le nom du dossier de son module : « radio.js », « webmcp.js ».
   // Il porte l'empreinte comme tout actif, et « rewritePages » réécrit son nom dans le

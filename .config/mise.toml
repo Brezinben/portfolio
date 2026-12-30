@@ -18,3 +18,8 @@ worktrunk = "0.81.0"
 _.path = ["{{config_root}}/node_modules/.bin"]
 # Avec HK_MISE, hk install écrit des hooks qui passent par mise x : les binaires de node_modules gagnent sur les outils globaux.
 HK_MISE = "1"
+
+[tasks.scenes]
+description = "Vérifie, teste et compile les scènes Blood ; le .wasm se commite, la CI n'a pas Blood"
+tools = { "github:anomalyco/blood" = "0.0.25", "conda:clang" = "23.1.7" }
+run = "scripts/build-scenes.sh"

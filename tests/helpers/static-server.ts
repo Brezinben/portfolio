@@ -22,11 +22,12 @@ const ROOT = resolve(
     ".png": "image/png",
     ".svg": "image/svg+xml",
     ".txt": "text/plain; charset=utf-8",
+    ".wasm": "application/wasm",
     ".woff2": "font/woff2",
   },
   // Le budget de poids se mesure après compression. Sans ces types compressés ici, le test
   // du budget mesurerait deux à quatre fois le poids réel et ne voudrait plus rien dire.
-  COMPRESSIBLE = new Set([".css", ".html", ".js", ".json", ".svg", ".txt"]),
+  COMPRESSIBLE = new Set([".css", ".html", ".js", ".json", ".svg", ".txt", ".wasm"]),
   // Une extension libre dans une table fermée : la table garde le type que l'inférence
   // lui donne, et l'appelant reçoit undefined quand l'extension n'y est pas.
   lookup = <V>(table: Readonly<Record<string, V>>, key: string): V | undefined => {
