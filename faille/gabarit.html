@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Croquis : la faille</title>
+<style>
+.scene{position:relative;background:var(--bg);color:var(--fg);border-radius:var(--radius,8px);padding:16px;font:13px/1.45 ui-monospace,"JetBrains Mono",Menlo,Consolas,monospace}
+.vue{position:relative;overflow:hidden}
+canvas{display:block;width:100%}
+.legende{position:absolute;left:18px;bottom:14px;color:#fff;text-shadow:0 0 8px #000,0 0 3px #000;pointer-events:none}
+.legende b{display:block;font-size:clamp(20px,3.4vw,34px);line-height:1.1;font-weight:700}
+.barre{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;margin-top:12px}
+button,select{font:inherit;color:var(--fg);background:var(--panel);border:1px solid var(--fg2);min-height:40px;padding:0 14px;cursor:pointer}
+button:hover,select:hover{border-color:var(--acc)}
+button[aria-pressed=true],#lancer{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+button:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+label{display:flex;gap:8px;align-items:center;color:var(--fg2)}
+#charge{color:var(--fg2);white-space:pre;min-height:1.45em}
+.cache{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+</style>
+</head>
+<body>
+<div class="scene">
+  <div class="vue"><canvas id="faille" role="img" aria-label="Le terminal se brise et laisse voir un tunnel temporel en caractères"></canvas><p class="legende"><b id="an"></b><span id="quoi"></span></p></div>
+  <div class="barre">
+    <button id="lancer">/surprise-me</button>
+    <button id="brut" aria-pressed="false">voir la 3D sans ASCII</button>
+    <label>chargement <select id="reseau"><option value="1">rapide, 1 boucle</option><option value="2" selected>normal, 2 boucles</option><option value="4">lent, 4 boucles</option></select></label>
+    <label>thème <select id="theme"><option>dark</option><option>light</option><option>noctis</option><option>azureus</option><option>uva</option><option>bordo</option><option>lux</option><option>hibernus</option></select></label>
+  </div>
+  <p id="charge"></p><p class="cache" id="etat" role="status"></p>
+</div>
+<script>
+/*COMMUN*/
+/*PAGE*/
+</script>
+</body>
+</html>

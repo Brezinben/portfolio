@@ -1,0 +1,47 @@
+amends "package://github.com/jdx/hk/releases/download/v2.11.1/hk@2.11.1#/Config.pkl"
+import "package://github.com/jdx/hk/releases/download/v2.11.1/hk@2.11.1#/Builtins.pkl"
+
+// Les croquis ne suivent pas le lint de main : ils servent de référence, pas de code livré.
+// Les contrôles de sécurité, de poids et de nommage restent.
+local safety = new Mapping<String, Step> {
+  ["merge_conflict"] = Builtins.check_merge_conflict
+  ["case_conflict"] = Builtins.check_case_conflict
+  ["private_key"] = Builtins.detect_private_key
+  // Les 39 modèles 3D tiennent dans un seul fichier binaire de 0,82 Mo.
+  ["large_files"] = (Builtins.check_added_large_files) { exclude = List("jeu/modeles.glb") }
+  ["shellcheck"] = Builtins.shellcheck
+  ["secrets"] = Builtins.betterleaks
+}
+
+local branch_name = new Mapping<String, Step> {
+  ["protected_branch"] = Builtins.no_commit_to_branch
+}
+
+local commit_subject = new Step {
+  check = new CommandSpec {
+    command = new Command {
+      argv = List("bash", "-c", #"[ "$(head -n 1 "$1" | wc -m)" -le 51 ] || { echo "Commit subject: 50 characters maximum"; exit 1; }"#, "bash", "{{commit_msg_file}}")
+    }
+    effect = "read"
+  }
+}
+
+hooks {
+  ["pre-commit"] {
+    steps {
+      ...safety
+      ...branch_name
+    }
+  }
+  ["pre-push"] {
+    steps = branch_name
+  }
+  ["fix"] {
+    steps = safety
+  }
+  ["commit-msg"] {
+    steps {
+      ["commit_subject"] = commit_subject
+    }
+  }
+}

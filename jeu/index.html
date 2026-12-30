@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Un token à la fois</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@300..800&display=swap">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head>
+<body>
+<canvas id="toile" tabindex="0" aria-label="L'île. Clique sur le Modèle pour gagner des tokens."></canvas>
+<div id="envols" aria-hidden="true"></div>
+
+<header id="compteur" class="coupe">
+  <span id="total" class="nombre">0</span>
+  <span class="unite">tokens</span>
+  <span id="debit">0 par seconde</span>
+  <span id="confiance" title="Part de vrai dans ce que le Modèle mange"><i></i><b></b></span>
+</header>
+
+<section id="boutique" class="coupe tiroir" aria-label="Construire"><h2>Construire</h2><div class="liste"></div></section>
+<section id="niveaux" class="coupe tiroir" aria-label="Améliorer"><h2>Améliorer</h2><div class="liste"></div></section>
+
+<nav id="barre" class="coupe" aria-label="Menus">
+  <button data-panneau="recherche" class="rond"><span class="rondelle coupe jaune"><img alt=""></span><span>Recherche</span></button>
+  <button data-panneau="epreuves" class="rond"><span class="rondelle coupe violet"><img alt=""></span><span>Épreuves</span></button>
+  <button data-panneau="poids" class="rond"><span class="rondelle coupe rouge"><img alt=""></span><span>Réentraîner</span></button>
+  <button id="agrandir" class="rond"><span class="rondelle coupe vert"><img alt=""></span><span>Agrandir l'île</span><small></small></button>
+  <button data-panneau="options" class="rond"><span class="rondelle coupe bleu"><img alt=""></span><span>Options</span></button>
+</nav>
+
+<aside id="conseil" class="coupe" aria-live="polite"><p></p></aside>
+<div id="fiche" class="coupe" hidden></div>
+<div id="atelier" class="coupe" hidden></div>
+<div id="voile" hidden><section id="panneau" class="coupe" role="dialog" aria-modal="true" tabindex="-1"></section></div>
+<div id="attente"><b>L'île s'allume…</b></div>
+<script>addEventListener("error", (e) => (window.jeuErreur = e.message)); addEventListener("unhandledrejection", (e) => (window.jeuErreur = String(e.reason?.stack ?? e.reason)));</script>
+<script type="module" src="jeu.js"></script>
+</body>
+</html>
