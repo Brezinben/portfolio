@@ -154,7 +154,11 @@ const plop = (h = 320, d = 0.11, v = 0.12) => {
   o.stop(t + d);
 };
 
-const rendu = await creerRendu(toile, `modeles.glb`);
+const rendu = await creerRendu(
+  toile,
+  (finesse) => `modeles-${finesse}.glb`,
+  new URLSearchParams(location.search).get("finesse") ?? "moyen",
+);
 portraits = rendu.portraits(Object.keys(rendu.modeles));
 
 const envoler = (texte, x, y) => {
@@ -425,18 +429,17 @@ const branche = (q, entree) => {
         : !estTapis(c) || c.r !== (q.r + 2) % 4))
   );
 };
-// Un port libre se montre quand on pose, et tout le temps s'il bloque une machine.
+// Un port se montre seulement pendant que le joueur choisit ou tire un tapis.
 const portsLibres = () => {
-  const l = [],
-    pose = Boolean((outil && outil !== "retirer") || trace || porte);
+  const l = [];
+  if (outil !== "tapis" && !trace) return l;
   for (const c of plateau().choses.values()) {
     if (estTapis(c)) continue;
     const { entrees, sorties } = ports(c),
       e1 = entrees.filter((q) => !branche(q, true)),
       s1 = sorties.filter((q) => !branche(q, false));
-    if (pose || (c.sorte !== "coeur" && e1.length === entrees.length))
-      for (const q of e1) l.push({ ...q, entree: true });
-    if (pose || s1.length === sorties.length) for (const q of s1) l.push(q);
+    for (const q of e1) l.push({ ...q, entree: true, petit: c.sorte === "coeur" });
+    l.push(...s1);
   }
   return l;
 };

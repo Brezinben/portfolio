@@ -1,7 +1,7 @@
-"""construire.py [noms…] : calcule l'occlusion des modèles de formes.py et les écrit dans cache/."""
+"""construire.py [noms…] : calcule l'occlusion des modèles de formes.py et les écrit dans cache/<finesse>/."""
 import sys, os, pickle
 import numpy as np
-from net import M, V, unit
+from net import M, V, unit, FINESSES, FIN
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 import formes
@@ -11,8 +11,10 @@ D = np.stack([np.sqrt(u)*np.cos(ph), np.sqrt(u)*np.sin(ph), np.sqrt(1 - u)], -1)
 
 def occlusion(nodes, L):
     for n in nodes:
+        if not n['chunks']: continue
         src = [n] if n['libre'] else [m for m in nodes if not m['libre']]; VV, TT, o = [], [], 0
-        for c in (c for s in src for c in s['chunks']): VV.append(c['v']); TT.append(c['t'] + o); o += len(c['v'])
+        # le verre laisse passer la lumière, et la lave bouge : ni l'un ni l'autre ne fait d'ombre fixe
+        for c in (c for s in src if not s['name'].startswith(('projecteur-lave', 'projecteur-verre')) or s is n for c in s['chunks']): VV.append(c['v']); TT.append(c['t'] + o); o += len(c['v'])
         VV, TT = np.concatenate(VV), np.concatenate(TT); bvh = BVHTree.FromPolygons(VV.tolist(), TT.tolist())
         for c in n['chunks']:
             if c['fixe'] is not None: c['ao'] = np.full(len(c['v']), float(c['fixe'])); continue
@@ -31,10 +33,10 @@ def occlusion(nodes, L):
             ao[np.isnan(ao)] = np.nanmean(ao) if np.isfinite(ao).any() else 1
             c['ao'] = .45 + .55 * np.clip(ao * 1.12, 0, 1)
 
-os.makedirs(H + '/cache', exist_ok=True)
+D_ = f'{H}/cache/{FINESSES[FIN]}'; os.makedirs(D_, exist_ok=True)
 for name in sys.argv[1:] or M:
     m = M[name]
     nodes = [dict(name=n.name, parent=n.parent, piv=n.piv, libre=n.libre, chunks=[dict(mat=c.mat, v=c.f[0], n=c.f[1], t=c.f[2], fixe=c.ao) for c in n.chunks]) for n in m['nodes']]
     occlusion(nodes, .25 if m['taille'] < .6 else .7)
-    pickle.dump(nodes, open(f'{H}/cache/{name}.pkl', 'wb'))
+    pickle.dump(nodes, open(f'{D_}/{name}.pkl', 'wb'))
     print(name, sum(len(c['t']) for n in nodes for c in n['chunks']), 'tri', flush=True)

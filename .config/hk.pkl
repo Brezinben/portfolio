@@ -7,8 +7,8 @@ local safety = new Mapping<String, Step> {
   ["merge_conflict"] = Builtins.check_merge_conflict
   ["case_conflict"] = Builtins.check_case_conflict
   ["private_key"] = Builtins.detect_private_key
-  // Les 39 modèles 3D tiennent dans un seul fichier binaire de 0,82 Mo.
-  ["large_files"] = (Builtins.check_added_large_files) { exclude = List("jeu/modeles.glb") }
+  // Un fichier binaire par finesse, produit par modeles/tout.sh : la finesse « fin » dépasse 2 Mo.
+  ["large_files"] = (Builtins.check_added_large_files) { exclude = List("jeu/modeles-leger.glb", "jeu/modeles-moyen.glb", "jeu/modeles-fin.glb") }
   ["shellcheck"] = Builtins.shellcheck
   ["secrets"] = Builtins.betterleaks
 }

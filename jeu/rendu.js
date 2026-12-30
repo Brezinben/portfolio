@@ -6,19 +6,9 @@ import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js"
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { MACHINES } from "./donnees.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+import { creerRythme, lireGestes, poser } from "./gestes.js";
 import { SENS, chercher, cibleGrue } from "./moteur.js";
 
-const MATIERES = ["creme", "bleu", "ambre", "corail", "menthe", "violet", "nuit", "lumiere"];
-const PATE = {
-  creme: "#eef2ff",
-  bleu: "#3b7bff",
-  ambre: "#ffc247",
-  corail: "#ff5d6c",
-  menthe: "#2ee6b0",
-  violet: "#a07bff",
-  nuit: "#1a1f4a",
-  lumiere: "#ffd98a",
-};
 const CONTOUR = "#0a1040",
   EPAISSEUR = 0.026;
 // Le fond et l'île suivent le thème choisi dans le terminal. Les machines gardent leurs couleurs pour rester lisibles.
@@ -42,7 +32,8 @@ const alea = (n) => {
   return s - Math.floor(s);
 };
 
-export const creerRendu = async (toile, url) => {
+// `adresse` rend l'URL d'une finesse : leger, moyen ou fin.
+export const creerRendu = async (toile, adresse, finesse3d = "moyen") => {
   const moteur = new THREE.WebGLRenderer({
     canvas: toile,
     antialias: true,
@@ -55,8 +46,15 @@ export const creerRendu = async (toile, url) => {
   const scene = new THREE.Scene(),
     camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 220);
   const vue = { x: 17.5, z: 17.5, large: 24, vx: 17.5, vz: 17.5, vl: 24, secousse: 0 };
+  // La palette vit dans le fichier 3D : une matière, une couleur, et une force si elle éclaire.
+  let gltf = await new GLTFLoader().loadAsync(adresse(finesse3d));
+  const FICHES = gltf.parser.json.materials,
+    MATIERES = FICHES.map((m) => m.name),
+    PALETTE = FICHES.map((m) => new THREE.Color().fromArray(m.pbrMetallicRoughness.baseColorFactor));
+  const couleurDe = (nom) => PALETTE[MATIERES.indexOf(nom)];
   const uni = {
-    pal: { value: MATIERES.map(() => new THREE.Color()) },
+    pal: { value: PALETTE },
+    force: { value: FICHES.map((m) => m.extras?.lueur ?? 0) },
     nuit: { value: 0 },
     temps: { value: 0 },
   };
@@ -67,11 +65,11 @@ export const creerRendu = async (toile, url) => {
       s.vertexShader = s.vertexShader
         .replace(
           "#include <common>",
-          `#include <common>\n${sol ? "" : "attribute float aMat; attribute float aAo;"} uniform vec3 pal[8]; varying vec3 vPate; varying vec3 vObj; varying float vLum;`,
+          `#include <common>\n${sol ? "" : `attribute float aMat; attribute float aAo; uniform float force[${MATIERES.length}];`} uniform vec3 pal[${MATIERES.length}]; varying vec3 vPate; varying vec3 vObj; varying float vLum;`,
         )
         .replace(
           "#include <begin_vertex>",
-          `#include <begin_vertex>\nvObj = position; ${sol ? "vPate = vec3(1.); vLum = 0.;" : "vPate = pal[int(aMat + .5)] * mix(vec3(.50, .52, .80), vec3(1.), smoothstep(.0, .92, aAo)); vLum = step(6.5, aMat);"}`,
+          `#include <begin_vertex>\nvObj = position; ${sol ? "vPate = vec3(1.); vLum = 0.;" : "vPate = pal[int(aMat + .5)] * mix(vec3(.50, .52, .80), vec3(1.), smoothstep(.0, .92, aAo)); vLum = force[int(aMat + .5)];"}`,
         );
       s.fragmentShader = s.fragmentShader
         .replace(
@@ -85,7 +83,7 @@ export const creerRendu = async (toile, url) => {
         .replace(
           "#include <emissivemap_fragment>",
           `#include <emissivemap_fragment>
-          { float bord = pow(1. - saturate(dot(normal, normalize(vViewPosition))), 3.); totalEmissiveRadiance += diffuseColor.rgb * mix(vec3(1., .95, .85), vec3(.45, .6, 1.), nuit) * bord * mix(.16, .3, nuit) + diffuseColor.rgb * vLum * mix(.2, .95, nuit); }`,
+          { float bord = pow(1. - saturate(dot(normal, normalize(vViewPosition))), 3.); totalEmissiveRadiance += diffuseColor.rgb * mix(vec3(1., .95, .85), vec3(.45, .6, 1.), nuit) * bord * mix(.16, .3, nuit) + diffuseColor.rgb * vLum * mix(.3, 1.15, nuit); }`,
         );
     };
     return mat;
@@ -105,6 +103,16 @@ export const creerRendu = async (toile, url) => {
       `#include <begin_vertex>\ntransformed += normal * ${EPAISSEUR};`,
     );
   };
+  // Le contour, vu par l'intérieur, donne au verre son fond sombre. Le verre n'ajoute qu'un reflet et une teinte.
+  const verre = new THREE.MeshPhysicalMaterial({
+    color: couleurDe("verre"),
+    roughness: 0.08,
+    clearcoat: 1,
+    clearcoatRoughness: 0.05,
+    transparent: true,
+    opacity: 0.2,
+    depthWrite: false,
+  });
   scene.environment = new THREE.PMREMGenerator(moteur).fromScene(
     new RoomEnvironment(),
     0.04,
@@ -130,8 +138,8 @@ export const creerRendu = async (toile, url) => {
   );
 
   // ─ modèles ─
-  const gltf = await new GLTFLoader().loadAsync(url),
-    modeles = {};
+  let modeles = {},
+    gestes = new Map();
   const fiche = (o) => gltf.parser.associations.get(o)?.nodes,
     estNoeud = (o) => fiche(o) !== undefined;
   const fondre = (noeud) => {
@@ -152,7 +160,7 @@ export const creerRendu = async (toile, url) => {
       nor.push(...g.attributes.normal.array);
       for (let i = 0; i < g.attributes.position.count; i++) {
         mat.push(k);
-        ao.push(c ? c.getX(i) : 1);
+        ao.push(c.getX(i));
       }
       for (const i of g.index.array) idx.push(i + n);
     }
@@ -166,11 +174,13 @@ export const creerRendu = async (toile, url) => {
   };
   const nomDe = (o) => gltf.parser.json.nodes[fiche(o)].name;
   const lister = (racine) => {
-    const parties = [],
+    const debut = nomDe(racine).length + 1,
+      parties = [],
       voir = (o, parent) => {
         const partie = {
-          nom: nomDe(o),
+          nom: nomDe(o).slice(debut),
           geo: fondre(o),
+          verre: nomDe(o) === "projecteur-verre",
           pos: parent === null ? new THREE.Vector3() : o.position.clone(),
           parent,
         };
@@ -181,22 +191,30 @@ export const creerRendu = async (toile, url) => {
     voir(racine, null);
     return parties;
   };
-  for (const o of gltf.scene.children) modeles[nomDe(o)] = lister(o);
+  const lire = () => {
+    modeles = Object.fromEntries(gltf.scene.children.map((o) => [nomDe(o), lister(o)]));
+    gestes = lireGestes(gltf);
+  };
+  lire();
 
   const lots = new Map();
   const lot = (modele, i) => {
     const cle = `${modele}/${i}`;
     let l = lots.get(cle);
     if (!l) {
-      const mesh = new THREE.InstancedMesh(modeles[modele][i].geo, pate, MAX);
+      const mesh = new THREE.InstancedMesh(
+        modeles[modele][i].geo,
+        modeles[modele][i].verre ? verre : pate,
+        MAX,
+      );
       mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       mesh.setColorAt(0, new THREE.Color("#fff"));
       mesh.instanceColor.setUsage(THREE.DynamicDrawUsage);
-      mesh.castShadow = mesh.receiveShadow = true;
+      mesh.castShadow = mesh.receiveShadow = !modeles[modele][i].verre;
       mesh.frustumCulled = false;
       mesh.count = 0;
       scene.add(mesh);
-      l = { mesh, n: 0 };
+      l = { mesh, n: 0, modele, i };
       lots.set(cle, l);
       {
         l.bord = new THREE.InstancedMesh(mesh.geometry, bordure, 1);
@@ -215,23 +233,33 @@ export const creerRendu = async (toile, url) => {
     K = new THREE.Vector3(),
     BLANC = new THREE.Color("#fff"),
     ROUGE = new THREE.Color("#ff5a4a");
-  const mats = Array.from({ length: 12 }, () => new THREE.Matrix4());
-  // `bouger(nom)` renvoie { ry, rx, rz, s, y } pour une partie mobile.
-  const dessiner = (modele, x, y, z, ry, sx, sy, bouger, teinte = BLANC) => {
-    const parties = modeles[modele];
+  const mats = Array.from({ length: 16 }, () => new THREE.Matrix4());
+  // Le geste vient du fichier 3D. `bouger(nom)` ajoute ce qui suit l'état du moteur : la grue et le poids allumé.
+  const dessiner = (modele, x, y, z, ry, sx, sy, bouger, teinte = BLANC, instant = null) => {
+    const parties = modeles[modele],
+      geste = instant === null ? null : gestes.get(modele);
     for (let i = 0; i < parties.length; i++) {
       const p = parties[i];
       if (p.nom === "fleches" && !api.fleches) continue;
-      if (p.parent === null)
+      if (p.parent === null) {
         M.compose(P.set(x, y, z), Q.setFromEuler(E.set(0, ry, 0)), K.set(sx, sy, sx));
-      else {
+        if (geste && p.nom) {
+          M2.copy(M);
+          poser(geste, p.nom, instant, P.set(0, 0, 0), Q.identity(), K.set(1, 1, 1));
+          M.compose(P, Q, K).premultiply(M2);
+        }
+      } else {
         const b = bouger?.(p.nom);
-        M2.compose(
-          P.copy(p.pos).add(K.set(b?.x ?? 0, b?.y ?? 0, b?.z ?? 0)),
-          Q.setFromEuler(E.set(b?.rx ?? 0, b?.ry ?? 0, b?.rz ?? 0)),
-          K.set(b?.sx ?? 1, b?.sy ?? 1, b?.sx ?? 1),
+        P.copy(p.pos);
+        Q.identity();
+        K.set(1, 1, 1);
+        if (geste) poser(geste, p.nom, instant, P, Q, K);
+        if (b?.ry) Q.setFromEuler(E.set(0, b.ry, 0));
+        if (b?.pos) P.set(...b.pos);
+        M.multiplyMatrices(
+          mats[b?.dans ? parties.findIndex((q) => q.nom === b.dans) : p.parent],
+          M2.compose(P, Q, K),
         );
-        M.multiplyMatrices(mats[p.parent], M2);
       }
       mats[i].copy(M);
       const l = lot(modele, i);
@@ -242,6 +270,13 @@ export const creerRendu = async (toile, url) => {
       }
     }
   };
+  const dureeDe = (modele) => gestes.get(modele)?.duree;
+  const rythme = creerRythme(),
+    rythmeDecor = creerRythme({ attente: [8, 20], max: 2 });
+  let instants = new Map(),
+    instantsDecor = new Map(),
+    signes = [],
+    force = null;
 
   // ─ lumières ─
   const soleil = new THREE.DirectionalLight("#fff", 3),
@@ -425,7 +460,7 @@ export const creerRendu = async (toile, url) => {
         t: 0,
         d: 0.5 + Math.random() * 0.5,
         s: 0.05 + Math.random() * 0.08,
-        c: new THREE.Color(PATE[couleur] ?? couleur),
+        c: couleurDe(couleur) ?? new THREE.Color(couleur),
       });
     }
   };
@@ -521,14 +556,10 @@ export const creerRendu = async (toile, url) => {
       a = mouvement ? ressort((temps - v.nee) * 1.5) : 1,
       t = temps - v.coup,
       e = mouvement && t < 0.7 ? Math.exp(-9 * t) * Math.sin(t * 20) * 0.05 : 0;
-    const actif = c.etat === "travaille",
-      souffle = 0;
-    const sx = a * (1 - e * 0.6) - souffle,
-      sy = (2 - a) * a * (1 + e) + souffle * 1.6,
+    const sx = a * (1 - e * 0.6),
+      sy = (2 - a) * a * (1 + e),
       x = c.x + c.n / 2,
-      z = c.y + c.n / 2,
-      av = c.avance ?? 0;
-    const m = mouvement ? 1 : 0;
+      z = c.y + c.n / 2;
     dessiner(
       f,
       x,
@@ -538,56 +569,25 @@ export const creerRendu = async (toile, url) => {
       sx,
       sy,
       (nom) => {
-        switch (nom) {
-          case "pompe":
-            return { y: actif ? Math.sin(av * 6.283) * 0.16 * m : 0 };
-          case "lame":
-            return { rx: actif ? -Math.abs(Math.sin(av * 6.283)) * 0.34 * m : -0.12 };
-          case "aiguille":
-            return { ry: actif ? av * 6.283 * m : 0 };
-          case "lampe":
-            return { y: actif ? Math.sin(av * 6.283) * 0.07 * m : 0 };
-          case "cerveau-mou": {
-            const k = actif ? Math.sin(av * 12.566) * 0.03 * m : 0;
-            return { sx: 1 + k, sy: 1 - k * 1.5 };
-          }
-          case "tete":
-            return { ry: actif ? Math.sin(av * 6.283) * 0.25 * m : 0 };
-          case "bras-g":
-            return { rx: actif ? Math.sin(av * 25.13) * 0.22 * m : 0 };
-          case "bras-d":
-            return { rx: actif ? Math.cos(av * 25.13) * 0.22 * m : 0 };
-          case "globe":
-            return { ry: av * 6.283 * m };
-          case "iris": {
-            const dx = vue.x - x,
-              dz = vue.z - z;
-            return { ry: Math.sin(temps * 0.6) * 0.3 * m + Math.atan2(dx, dz) * 0.1 };
-          }
-          case "volet":
-            return null;
-          case "bascule":
-            return null;
-          case "fleche": {
-            const q = c.phase ?? 0,
-              w = q < 0.5 ? q * 2 : (1 - q) * 2,
-              s = w * w * (3 - 2 * w);
-            return {
-              ry:
-                Math.PI * (1 - s) +
-                s * Math.atan2(c.r % 2 ? 0.5 : -0.5, 5.5) * (c.r === 1 || c.r === 0 ? -1 : 1),
-            };
-          }
-          case "poids": {
-            // Le poids allumé change de cellule à chaque bouchée.
-            const [i, j, k] = VISIBLES[Math.floor(alea(c.recus ?? 0) * VISIBLES.length)];
-            return { x: i * PAS, y: j * PAS, z: k * PAS };
-          }
-          default:
-            return null;
+        if (nom === "fleche") {
+          const q = c.phase ?? 0,
+            w = q < 0.5 ? q * 2 : (1 - q) * 2,
+            s = w * w * (3 - 2 * w);
+          return {
+            ry:
+              Math.PI * (1 - s) +
+              s * Math.atan2(c.r % 2 ? 0.5 : -0.5, 5.5) * (c.r === 1 || c.r === 0 ? -1 : 1),
+          };
         }
+        if (nom === "poids") {
+          // Le poids allumé change de cellule à chaque bouchée, et suit l'étage qui le porte.
+          const [i, j, k] = VISIBLES[Math.floor(alea(c.recus ?? 0) * VISIBLES.length)];
+          return { dans: `etage-${j + 2}`, pos: [i * PAS, 0, k * PAS] };
+        }
+        return null;
       },
       PRODUCTRICES.has(c.sorte) && jumelle(b, c) ? PIERRE : BLANC,
+      instants.get(c.id) ?? null,
     );
     if (c.sorte === "grue" && c.charge.length) {
       const q = c.phase * 2,
@@ -637,7 +637,6 @@ export const creerRendu = async (toile, url) => {
   composer.addPass(new OutputPass());
 
   const teinter = (theme) => {
-    MATIERES.forEach((m, i) => uni.pal.value[i].set(PATE[m]));
     const [m, i] = TERRES[theme] ?? TERRES.dark;
     matMer.color.set(m);
     matSol.color.set(i);
@@ -704,6 +703,28 @@ export const creerRendu = async (toile, url) => {
       ile.scale.set(melange(0.86, 1, k), melange(1.5, 1, k), melange(0.86, 1, k));
     }
 
+    // Une machine arrêtée reste immobile : le mouvement dit qui travaille.
+    const animees = mouvement
+      ? [...b.choses.values()]
+          .filter((c) => dureeDe(c.sorte))
+          .map((c) => ({
+            id: c.id,
+            x: c.x,
+            y: c.y,
+            n: c.n,
+            duree: dureeDe(c.sorte),
+            repos: PRODUCTRICES.has(c.sorte) && c.etat !== "travaille",
+          }))
+      : [];
+    instants = force ? new Map([force]) : rythme(animees, temps);
+    instantsDecor = rythmeDecor(
+      mouvement
+        ? decor.flatMap((d, id) =>
+            dureeDe(d.sorte) ? [{ id, x: d.x, y: d.z, n: 1, duree: dureeDe(d.sorte) }] : [],
+          )
+        : [],
+      temps,
+    );
     for (const c of b.choses.values()) {
       machine(b, c, forme(b, c));
       const ry = (c.r * Math.PI) / 2;
@@ -737,9 +758,10 @@ export const creerRendu = async (toile, url) => {
             objet(v.o, x, HAUT, z, (v.r * Math.PI) / 2, 0);
           }
     }
-    for (const d of decor) {
-      dessiner(d.sorte, d.x, 0, d.z, d.r, d.s, d.s);
-    }
+    for (const [id, d] of decor.entries())
+      dessiner(d.sorte, d.x, 0, d.z, d.r, d.s, d.s, null, BLANC, instantsDecor.get(id) ?? null);
+    for (const { modele, x, z, ry, s } of signes)
+      dessiner(modele, x, 0, z, ry, s, s, null, BLANC, mouvement ? temps % dureeDe(modele) : 0);
     if (terrain?.marge > 2) {
       const [x0, z0, x1, z1] = terrain.cadre,
         cote = x1 - x0;
@@ -800,49 +822,19 @@ export const creerRendu = async (toile, url) => {
     } else moteur.render(scene, camera);
   };
 
-  // ─ ports ─ : un anneau creux pour entrer, une pointe pour sortir. La forme suffit, sans la couleur.
-  const matPort = (c) =>
-    new THREE.MeshStandardMaterial({
-      color: c,
-      emissive: c,
-      emissiveIntensity: 0.45,
-      roughness: 0.5,
-    });
-  const pointe = new THREE.ConeGeometry(0.2, 0.34, 20);
-  pointe.rotateX(Math.PI / 2);
-  const anneau = new THREE.TorusGeometry(0.17, 0.07, 10, 26);
-  anneau.rotateX(Math.PI / 2);
-  const tas = {
-    entree: new THREE.InstancedMesh(anneau, matPort("#4fdba0"), 300),
-    sortie: new THREE.InstancedMesh(pointe, matPort("#ffb01f"), 300),
-    rejet: new THREE.InstancedMesh(pointe, matPort("#ff6a4d"), 300),
-  };
-  for (const m of Object.values(tas)) {
-    m.count = 0;
-    m.frustumCulled = false;
-    m.castShadow = true;
-    scene.add(m);
-  }
+  // ─ ports ─ : quatre modèles posés sur le bord de la machine, face vers l'extérieur.
   const montrerPorts = (liste) => {
-    const n = { entree: 0, sortie: 0, rejet: 0 },
-      bat = mouvement ? Math.sin(temps * 3.5) : 0;
-    for (const q of liste) {
-      const t = q.entree ? "entree" : q.rejet ? "rejet" : "sortie",
-        [dx, dz] = SENS[q.r],
-        a = (q.entree ? 0.12 : -0.05) + bat * 0.05,
-        s = 1 + bat * 0.08;
-      if (n[t] >= 300) continue;
-      M.compose(
-        P.set(q.x + 0.5 + dx * a, 0.34, q.y + 0.5 + dz * a),
-        Q.setFromEuler(E.set(0, (q.r * Math.PI) / 2, 0)),
-        K.set(s, s, s),
-      );
-      tas[t].setMatrixAt(n[t]++, M);
-    }
-    for (const t in tas) {
-      tas[t].count = n[t];
-      tas[t].instanceMatrix.needsUpdate = true;
-    }
+    signes = liste.map((q) => {
+      const s = q.entree ? 0.5 : -0.5,
+        [dx, dz] = SENS[q.r];
+      return {
+        modele: q.ferme ? "port-ferme" : q.entree ? "port-entree" : q.rejet ? "port-rejet" : "port-sortie",
+        x: q.x + 0.5 + dx * s,
+        z: q.y + 0.5 + dz * s,
+        ry: ((q.entree ? q.r + 2 : q.r) * Math.PI) / 2,
+        s: q.petit ? 0.75 : 1,
+      };
+    });
   };
 
   // ─ fantôme de pose ─
@@ -856,7 +848,7 @@ export const creerRendu = async (toile, url) => {
       modeles[modele].forEach((p, i) => {
         const m = new THREE.Mesh(p.geo, ok ? fantomeOk : fantomeNon);
         m.position.copy(p.pos);
-        if (p.nom === "fleche") m.rotation.y = 0;
+        m.visible = !p.verre;
         refs[i] = m;
         (p.parent === null ? g : refs[p.parent]).add(m);
       });
@@ -908,7 +900,7 @@ export const creerRendu = async (toile, url) => {
       const g = new THREE.Group(),
         refs = [];
       modeles[nom].forEach((p, i) => {
-        const m = new THREE.Mesh(p.geo, pateIcone);
+        const m = new THREE.Mesh(p.geo, p.verre ? verre : pateIcone);
         m.add(new THREE.Mesh(p.geo, bordure));
         m.position.copy(p.pos);
         if (p.nom === "fleche") m.rotation.y = -0.4;
@@ -952,12 +944,30 @@ export const creerRendu = async (toile, url) => {
   };
   const pateIcone = habiller(matiere());
 
+  // Même squelette dans les trois fichiers : changer de finesse remplace les géométries, rien d'autre.
+  const changerFinesse = async (nom) => {
+    gltf = await new GLTFLoader().loadAsync(adresse(nom));
+    lire();
+    for (const l of lots.values()) {
+      l.mesh.geometry.dispose();
+      l.mesh.geometry = l.bord.geometry = modeles[l.modele][l.i].geo;
+    }
+  };
+
   const api = {
     fleches: false,
     vue,
     finesse: 1.75,
     lueur: true,
-    modeles,
+    get modeles() {
+      return modeles;
+    },
+    changerFinesse,
+    dureeGeste: dureeDe,
+    // Pour les essais : tient une pièce à un instant précis de son geste.
+    forcer: (id, instant) => {
+      force = id === null ? null : [id, instant];
+    },
     info: moteur.info,
     moteur,
     image,

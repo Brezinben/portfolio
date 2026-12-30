@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vitrine des modèles</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #2c4fd0; font: 15px/1.4 system-ui, sans-serif; color: #eef2ff; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; }
+  nav { position: fixed; left: 16px; bottom: 16px; display: flex; gap: 8px; }
+  button { min-height: 44px; padding: 0 16px; border: 1px solid #a9b6f7; border-radius: 12px; background: #1a2a8c; color: inherit; font: inherit; }
+  button[aria-pressed="true"] { background: #eef2ff; color: #1a1f4a; }
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head>
+<body>
+<canvas id="toile"></canvas>
+<nav aria-label="Vitrine"></nav>
+<script>addEventListener("error", (e) => (window.erreur = e.message)); addEventListener("unhandledrejection", (e) => (window.erreur = String(e.reason?.stack ?? e.reason)));</script>
+<script type="module">
+// Toutes les pièces, avec le vrai rendu du jeu. ?finesse=fin&nuit=0&zoom=20&x=9&z=9&ports&fige
+import { creer, ports, poser } from "./moteur.js";
+import { creerRendu } from "./rendu.js";
+const lu = new URLSearchParams(location.search), nombre = (k, d) => Number(lu.get(k) ?? d);
+let finesse = lu.get("finesse") ?? "moyen", montre = lu.has("ports");
+const rendu = await creerRendu(document.querySelector("#toile"), (f) => `modeles-${f}.glb`, finesse), COTE = 18, b = creer(COTE);
+const GRANDES = ["puits", "decoupeur", "boussole", "projecteur", "cerveau", "agent", "maquette"], PETITES = ["separateur", "trieur", "copieur", "nand", "non", "memoire", "source", "cible"], OBJETS = ["donnee", "morceau", "vecteur", "idee", "reponse", "action", "monde"];
+const posees = [];
+const mettre = (...a) => { const c = poser(b, ...a); if (!c) throw new Error(`pas de place : ${a}`); posees.push(c); return c; };
+GRANDES.forEach((s, i) => mettre(s, 1 + (i % 4) * 4, 1 + Math.floor(i / 4) * 5));
+mettre("coeur", 13, 6); mettre("oeil", 13, 11); mettre("grue", 13, 15, 1);
+PETITES.forEach((s, i) => mettre(s, 1 + (i % 4) * 3, 11 + Math.floor(i / 4) * 3));
+// Un tapis par objet : la lumière de chaque objet se juge sur le fond noir du tapis.
+OBJETS.forEach((t, i) => { const c = mettre("tapis", 2 + i, 16, 1); Object.assign(c, { objet: { t, v: true, id: 900 + i }, p: 0.5, de: 1 }); });
+for (const c of posees) c.etat = "travaille";
+rendu.terrain({ cadre: [0, 0, COTE, COTE], marge: 2.9 }); rendu.finesse = nombre("pixels", 1.5);
+rendu.nuit(lu.get("nuit") !== "0", true); Object.assign(rendu.vue, { vl: nombre("zoom", 26), vx: nombre("x", 9), vz: nombre("z", 9) }); rendu.vue.x = rendu.vue.vx; rendu.vue.z = rendu.vue.vz; rendu.vue.large = rendu.vue.vl;
+const signes = () => posees.filter((c) => c.sorte !== "tapis").flatMap((c) => { const { entrees, sorties } = ports(c); return [...entrees.map((q, i) => ({ ...q, entree: true, petit: c.sorte === "coeur", ferme: c.sorte === "agent" && i === 0 })), ...sorties]; });
+const appliquer = () => rendu.montrerPorts(montre ? signes() : []); appliquer();
+window.vitrine = { rendu, b, image: (dt) => rendu.image(b, dt) };
+const nav = document.querySelector("nav"), bouton = (texte, dit, agir) => { const e = document.createElement("button"); e.textContent = texte; const voir = () => e.setAttribute("aria-pressed", String(dit())); e.addEventListener("click", async () => { await agir(); for (const v of vues) v(); }); vues.push(voir); nav.append(e); voir(); }, vues = [];
+for (const f of ["leger", "moyen", "fin"]) bouton(f, () => finesse === f, async () => { await rendu.changerFinesse(f); finesse = f; });
+bouton("ports", () => montre, () => { montre = !montre; appliquer(); });
+let avant = performance.now();
+if (!lu.has("fige")) requestAnimationFrame(function tour(t) { rendu.image(b, Math.min(0.05, (t - avant) / 1000)); avant = t; requestAnimationFrame(tour); });
+window.pret = true;
+</script>
+</body>
+</html>
