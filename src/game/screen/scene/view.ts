@@ -6,7 +6,7 @@ import type { Cell } from "../../pieces.ts";
 
 const DISTANCE = 60,
   HEIGHT = 62,
-  // Au-delà de ce rapport, un écran large montre plus de haut et non plus de côtés.
+  // Au-delà de ce rapport, un écran plus large ne montre pas plus de côtés : la hauteur est rognée.
   WIDEST = 1.9,
   NEAREST = 9,
   FARTHEST = 46,
@@ -27,7 +27,6 @@ const clamp = (value: number, low: number, high: number): number => {
 
 export class View {
   readonly camera = new OrthographicCamera(-1, 1, 1, -1, 1, 220);
-  shake = 0;
   readonly #canvas: HTMLCanvasElement;
   readonly #floor = new Plane(new Vector3(0, 1, 0), 0);
   readonly #goal = { wide: 24, x: BOARD_SIDE / 2, z: BOARD_SIDE / 2 };
@@ -93,21 +92,20 @@ export class View {
     }
   }
 
-  follow(seconds: number, jolt: number): void {
+  follow(seconds: number): void {
     const ease = 1 - Math.exp(-seconds * EASE);
 
     for (const key of ["wide", "x", "z"] as const) {
       this.#now[key] += (this.#goal[key] - this.#now[key]) * ease;
     }
 
-    this.shake *= Math.exp(-seconds * 8);
-    this.#aim(jolt * this.shake);
+    this.#aim();
   }
 
   // Va tout de suite au but, sans glisser.
   settle(): void {
     Object.assign(this.#now, this.#goal);
-    this.#aim(0);
+    this.#aim();
   }
 
   // Le point du sol sous ce point de l'écran.
@@ -134,22 +132,19 @@ export class View {
     };
   }
 
-  #aim(jolt: number): void {
+  #aim(): void {
     const { camera } = this,
       { clientHeight, clientWidth } = this.#canvas,
       ratio = Math.max(0.2, (clientWidth || 1) / (clientHeight || 1)),
-      { wide, x, z } = this.#now,
-      turn = performance.now() / 14,
-      shiftX = Math.sin(turn) * jolt,
-      shiftZ = Math.cos(turn * 1.17) * jolt;
+      { wide, x, z } = this.#now;
 
     camera.right = (wide * Math.min(ratio, WIDEST)) / 2;
     camera.left = -camera.right;
     camera.top = camera.right / ratio;
     camera.bottom = -camera.top;
     camera.updateProjectionMatrix();
-    camera.position.set(x + DISTANCE + shiftX, HEIGHT, z + DISTANCE + shiftZ);
-    camera.lookAt(x + shiftX, 0, z + shiftZ);
+    camera.position.set(x + DISTANCE, HEIGHT, z + DISTANCE);
+    camera.lookAt(x, 0, z);
     camera.updateMatrixWorld();
   }
 }

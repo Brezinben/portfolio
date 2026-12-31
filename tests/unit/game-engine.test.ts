@@ -1,5 +1,4 @@
 import {
-  type BoardEvent,
   type Item,
   type ItemKind,
   type Piece,
@@ -29,16 +28,16 @@ interface Supply {
 }
 
 const STEPS_PER_SECOND = 20,
-  run = (board: Board, seconds: number, beforeStep?: () => void): Array<BoardEvent> => {
-    const events: Array<BoardEvent> = [];
+  run = (board: Board, seconds: number, beforeStep?: () => void): Array<Item> => {
+    const eaten: Array<Item> = [];
 
     for (let index = 0; index < seconds * STEPS_PER_SECOND; index += 1) {
       beforeStep?.();
       step(board);
-      events.push(...drain(board));
+      eaten.push(...drain(board));
     }
 
-    return events;
+    return eaten;
   },
   put = (board: Board, kind: PieceKind, [x, y, turn = 1]: Spot): Piece => {
     const piece = place(board, { kind, turn, x, y });
@@ -66,14 +65,9 @@ const STEPS_PER_SECOND = 20,
         return sent;
       },
     };
-  },
-  fedItems = (events: ReadonlyArray<BoardEvent>): Array<Item> => {
-    return events.flatMap((event) => {
-      return event.type === "fed" ? [event.item] : [];
-    });
   };
 
-// La table de la spec : machine, ce qu'elle reçoit, ce qu'elle rend, durée en secondes.
+// Machine, ce qu'elle reçoit, ce qu'elle rend, durée en secondes.
 const RECIPES: ReadonlyArray<
   [PieceKind, ReadonlyArray<[ItemKind, number]>, [ItemKind, number], number]
 > = [
@@ -133,7 +127,7 @@ for (const [kind, inputs, [output, count], seconds] of RECIPES) {
     const before = supplies.map((source) => {
         return source.sent();
       }),
-      fed = fedItems(run(board, 240, refill)),
+      fed = run(board, 240, refill),
       batches = 240 / seconds;
 
     assert.ok(
@@ -159,7 +153,7 @@ it("should keep the full factory near the pace the simulated game assumes", () =
   assert.ok(buildPlan(board, FULL_FACTORY));
   run(board, 120);
 
-  const worlds = fedItems(run(board, 600)).filter((item) => {
+  const worlds = run(board, 600).filter((item) => {
     return item.kind === "world" && item.truth;
   });
 
@@ -204,12 +198,10 @@ it("should make the graphics card wrong one answer out of three", () => {
   put(board, "belt", [5, 4]);
   put(board, "core", [6, 3]);
 
-  const answers = fedItems(
-    run(board, 60, () => {
-      thoughts.refill();
-      chunks.refill();
-    }),
-  );
+  const answers = run(board, 60, () => {
+    thoughts.refill();
+    chunks.refill();
+  });
 
   assert.deepEqual(
     answers.slice(0, 6).map((answer) => {
@@ -228,7 +220,7 @@ for (const kind of ["answer", "action", "world"] as const) {
     put(board, "belt", [5, 4]);
     put(board, "core", [6, 3]);
 
-    const [first] = fedItems(run(board, 10, errors.refill));
+    const [first] = run(board, 10, errors.refill);
 
     assert.deepEqual(first, { kind: "chunk", truth: true });
   });
@@ -243,12 +235,10 @@ it("should make an error spread to what is built on it", () => {
   put(board, "belt", [5, 4]);
   put(board, "core", [6, 3]);
 
-  const [first] = fedItems(
-    run(board, 10, () => {
-      answers.refill();
-      vectors.refill();
-    }),
-  );
+  const [first] = run(board, 10, () => {
+    answers.refill();
+    vectors.refill();
+  });
 
   assert.deepEqual(first, { kind: "action", truth: false });
 });
@@ -266,12 +256,10 @@ const chunksIn = (dreams: boolean): number => {
     worlds.refill();
   });
 
-  return fedItems(
-    run(board, 30, () => {
-      samples.refill();
-      worlds.refill();
-    }),
-  ).length;
+  return run(board, 30, () => {
+    samples.refill();
+    worlds.refill();
+  }).length;
 };
 
 it("should speed a computer up with a true world once dreams are known", () => {
@@ -344,7 +332,7 @@ it("should carry items six cells away with a crane", () => {
   put(board, "belt", [8, 4]);
   put(board, "core", [9, 3]);
 
-  assert.ok(fedItems(run(board, 10, source.refill)).length > 0);
+  assert.ok(run(board, 10, source.refill).length > 0);
 });
 
 it("should refuse a taken cell, a cell outside and a cell out of reach", () => {
@@ -418,11 +406,7 @@ const play = (): string => {
   put(board, "core", [16, 16, 0]);
   buildPlan(board, FULL_FACTORY);
 
-  return run(board, 60)
-    .map((event) => {
-      return `${event.type}${event.piece.id}`;
-    })
-    .join(" ");
+  return JSON.stringify([run(board, 60), [...board.pieces.values()]]);
 };
 
 it("should give the same run for the same plan", () => {

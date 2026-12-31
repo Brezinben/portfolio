@@ -5,6 +5,7 @@
 import { type ChainKind, ISLANDS, ITEMS, PRICED, RESEARCHES, TRIALS, UPGRADES } from "./data.ts";
 import { type Blueprint, blueprintOf, placeBlueprint } from "./blueprint.ts";
 import type { FilterKeep, Turn } from "./pieces.ts";
+import type { Hand } from "./hand.ts";
 import { type Session, newSession, rememberIncome } from "./session.ts";
 import type { Game } from "./economy.ts";
 
@@ -27,7 +28,7 @@ export interface Saved {
   settings: Settings;
 }
 
-// JSON n'a pas d'ensemble : les trois ensembles de la partie s'écrivent en listes.
+// JSON n'a pas d'ensemble : les ensembles de la partie s'écrivent en listes.
 type Listed<Value> = Value extends Set<infer Entry> ? Array<Entry> : Value;
 type SavedGame = { [Key in keyof Game]: Listed<Game[Key]> };
 
@@ -162,8 +163,15 @@ const isItemKind = keyOf(ITEMS),
     version: oneOf(VERSION),
   });
 
-export const writeSave = ({ at, session, settings }: Saved): string => {
+// La pièce portée a quitté le plateau : elle se garde là où le joueur l'a prise.
+export const writeSave = ({
+  at,
+  carried,
+  session,
+  settings,
+}: Saved & Partial<Pick<Hand, "carried">>): string => {
   const { board, game, ghosts, income } = session,
+    held = carried ? [{ ...carried.piece, ...carried.home, turn: carried.turn }] : [],
     file: SaveFile = {
       at,
       game: {
@@ -174,7 +182,7 @@ export const writeSave = ({ at, session, settings }: Saved): string => {
       },
       ghosts,
       income,
-      plan: [...board.pieces.values()].flatMap((piece) => {
+      plan: [...board.pieces.values(), ...held].flatMap((piece) => {
         return blueprintOf(piece);
       }),
       settings,

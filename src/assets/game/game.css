@@ -117,7 +117,9 @@ canvas[data-placing] {
   position: absolute;
   inset: 0;
   display: grid;
+  place-content: center;
   place-items: center;
+  gap: 24px;
   font-size: 32px;
   font-weight: 600;
 }
@@ -132,8 +134,6 @@ canvas[data-placing] {
     0 18px 50px rgb(3 6 40 / 0.5);
   backdrop-filter: blur(18px) saturate(1.5);
 }
-
-/* Les quatre sortes de boutons */
 
 .action {
   min-width: 44px;
@@ -235,7 +235,6 @@ canvas[data-placing] {
   font-weight: 600;
 }
 
-/* Trop cher : un anneau en tirets, et une barre qui dit ce que le joueur a déjà. */
 .offer[data-dear] .disc,
 .node[data-state="dear"] .disc {
   background: none;
@@ -319,8 +318,6 @@ canvas[data-placing] {
   stroke-width: 3.4;
   stroke-dasharray: 3.38 3.375;
 }
-
-/* Autour de l'île */
 
 .counter {
   position: absolute;
@@ -471,8 +468,6 @@ canvas[data-placing] {
   margin-top: 6px;
 }
 
-/* L'atelier */
-
 [data-workshop] :is(.bar, .counter, .levels, .tabs) {
   display: none;
 }
@@ -526,8 +521,6 @@ canvas[data-placing] {
 .workshop .actions {
   align-items: center;
 }
-
-/* Panneaux */
 
 .panel {
   --glass: rgb(18 25 78 / 0.94);
@@ -839,8 +832,6 @@ kbd {
 .detail .action {
   flex-shrink: 0;
 }
-
-/* Les gains qui s'envolent */
 
 .flights {
   position: absolute;

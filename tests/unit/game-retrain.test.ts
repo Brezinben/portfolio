@@ -129,6 +129,23 @@ it("should drop the ghost whose place the player took", () => {
   assert.deepEqual(kindsOn(session), ["core", "modem"]);
 });
 
+it("should keep the pieces that still wait when the player retrains again", () => {
+  const session = factory();
+
+  rememberPlans(session);
+  retrainFactory(session);
+  session.game.tokens = 5;
+  run(session, 1);
+  assert.deepEqual(kindsOn(session), ["belt", "core"], "the modem still waits");
+
+  session.game.lifetime = 2e9;
+  assert.ok(retrainFactory(session) > 0);
+  session.game.tokens = 1e6;
+  run(session, 1);
+
+  assert.deepEqual(kindsOn(session), ["belt", "core", "modem"]);
+});
+
 it("should keep the choice of a rebuilt filter", () => {
   const session = factory(),
     filter = place(session.board, { kind: "filter", turn: 0, x: 20, y: 12 });

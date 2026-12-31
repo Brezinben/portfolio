@@ -46,6 +46,7 @@ export class Table {
   #endingAsked = false;
   readonly #hud: Hud;
   #isRefined = false;
+  #isStarted = false;
   #last = performance.now();
   readonly #needs: TableNeeds;
   readonly #play: Play;
@@ -94,6 +95,7 @@ export class Table {
   start(): void {
     this.#last = performance.now();
     this.#welcomeBack(this.#needs.away);
+    this.#isStarted = true;
     this.#tick();
   }
 
@@ -128,9 +130,16 @@ export class Table {
   }
 
   #save(): void {
-    const { session, settings, store } = this.#needs;
+    // Avant le départ, l'absence n'est pas payée : une sauvegarde la perdrait.
+    if (!this.#isStarted) {
+      return;
+    }
 
-    store(writeSave({ at: Date.now(), session, settings }));
+    const { session, settings, store } = this.#needs,
+      { hand, trial } = this.#play,
+      carried = trial ? undefined : hand.carried;
+
+    store(writeSave({ at: Date.now(), carried, session, settings }));
   }
 
   #dress(): void {
@@ -239,7 +248,6 @@ export class Table {
       openOptions({
         ...common,
         changed: () => {
-          this.#watch.reset();
           this.#dress();
         },
         erase: () => {
@@ -248,6 +256,9 @@ export class Table {
           this.#reset();
         },
         leave,
+        remeasure: () => {
+          this.#watch.reset();
+        },
       });
     }
   }
@@ -283,7 +294,7 @@ export class Table {
     }
   }
 
-  // Le joueur choisit « Légère » une fois pour toutes. « Belle » laisse la carte graphique dire ce qu'elle tient.
+  // « Légère » plafonne la finesse. « Belle » laisse la carte graphique dire ce qu'elle tient.
   #measure(seconds: number): void {
     const { settings, stage } = this.#needs;
 

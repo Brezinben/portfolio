@@ -114,18 +114,19 @@ export class Stage {
   }
 
   static async open(canvas: HTMLCanvasElement, modelsUrl: string): Promise<Stage> {
-    const renderer = new WebGLRenderer({
-      antialias: true,
-      canvas,
-      powerPreference: "high-performance",
-    });
+    // Les modèles d'abord : leur échec ne laisse aucun contexte WebGL ouvert.
+    const models = await loadModels(modelsUrl),
+      renderer = new WebGLRenderer({
+        antialias: true,
+        canvas,
+        powerPreference: "high-performance",
+      });
 
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = PCFSoftShadowMap;
     renderer.toneMapping = NeutralToneMapping;
 
-    const models = await loadModels(modelsUrl),
-      stage = new Stage(canvas, renderer, models);
+    const stage = new Stage(canvas, renderer, models);
 
     stage.portraits = await takePortraits(models, {
       body: bodyMaterial(createLook(models.paints)),
@@ -166,7 +167,7 @@ export class Stage {
 
     this.#pass(seconds);
     this.#resize();
-    this.view.follow(seconds, motion);
+    this.#moveView(seconds);
     this.#dusk(seconds);
     this.#ground.followView(this.view);
     this.#ground.showGrid(grid ? 1 : 0);
@@ -213,6 +214,15 @@ export class Stage {
     this.#composer.dispose();
     this.#renderer.dispose();
     this.#renderer.forceContextLoss();
+  }
+
+  // La vue glisse vers son but, sauf quand le joueur refuse le mouvement.
+  #moveView(seconds: number): void {
+    if (this.#style.motion > 0) {
+      this.view.follow(seconds);
+    } else {
+      this.view.settle();
+    }
   }
 
   #pass(seconds: number): void {

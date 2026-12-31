@@ -4,6 +4,7 @@ import { type Settings, readSave } from "../save.ts";
 import { Stage } from "./scene/stage.ts";
 import { Table } from "./table.ts";
 import { Voice } from "./voice.ts";
+import { actionButton } from "./buttons.ts";
 import { el } from "./elements.ts";
 import { newSession } from "../session.ts";
 
@@ -45,7 +46,11 @@ const get = async (url: string): Promise<Response> => {
   loadFont = async (url: string): Promise<void> => {
     const font = new FontFace("Outfit", `url("${url}")`, { weight: "300 800" });
 
-    document.fonts.add(await font.load());
+    try {
+      document.fonts.add(await font.load());
+    } catch {
+      // La police du système prend sa place.
+    }
   },
   loadStyles = async (root: ShadowRoot, url: string): Promise<void> => {
     const sheet = new CSSStyleSheet(),
@@ -61,9 +66,9 @@ const get = async (url: string): Promise<Response> => {
       return undefined;
     }
   },
-  store = (text: string): void => {
+  store = (text: string, key = SAVE_KEY): void => {
     try {
-      globalThis.localStorage.setItem(SAVE_KEY, text);
+      globalThis.localStorage.setItem(key, text);
     } catch {
       // Stockage plein ou refusé : la partie continue en mémoire.
     }
@@ -79,7 +84,7 @@ const get = async (url: string): Promise<Response> => {
     };
   };
 
-// Un téléphone garde la finesse légère : son écran ne montre pas la différence.
+// Un téléphone garde les modèles légers : son écran ne montre pas la différence.
 const PHONE = "(pointer: coarse) and (max-width: 760px)";
 
 export const openGame = async (host: HTMLElement, needs: GameNeeds): Promise<OpenedGame> => {
@@ -91,7 +96,12 @@ export const openGame = async (host: HTMLElement, needs: GameNeeds): Promise<Ope
       tabindex: "0",
     }),
     isPhone = globalThis.matchMedia(PHONE).matches,
-    waiting = el("p", { class: "waiting", role: "status" }, "L'île s'allume…"),
+    waiting = el(
+      "div",
+      { class: "waiting" },
+      el("p", { role: "status" }, "L'île s'allume…"),
+      actionButton({ label: "Revenir au terminal", press: leave }),
+    ),
     voice = new Voice(),
     // Un clic sur un panneau garde le focus dans le jeu, donc les touches aussi.
     frame = el(
@@ -125,6 +135,8 @@ export const openGame = async (host: HTMLElement, needs: GameNeeds): Promise<Ope
     });
 
   if (text !== undefined && !saved) {
+    // La nouvelle partie écrase l'ancienne : une copie la garde réparable.
+    store(text, `${SAVE_KEY}-illisible`);
     voice.say("Ta partie gardée est illisible. Une nouvelle partie commence.", 9);
   }
 

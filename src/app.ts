@@ -776,6 +776,7 @@ document.addEventListener("alpine:init", () => {
           await rift.done;
         } catch {
           veil.remove();
+          host.style.visibility = "";
         }
       },
 

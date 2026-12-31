@@ -33,6 +33,8 @@ export interface OptionsNeeds extends PanelNeeds {
   changed: () => void;
   erase: () => void;
   leave: () => void;
+  // L'image demandée change : la carte graphique a de nouveau sa chance.
+  remeasure: () => void;
 }
 
 const landSetting = (settings: Settings, changed: () => void): HTMLElement => {
@@ -80,7 +82,7 @@ const landSetting = (settings: Settings, changed: () => void): HTMLElement => {
       }),
     ];
   },
-  settingsOf = (settings: Settings, changed: () => void): Array<HTMLElement> => {
+  settingsOf = (settings: Settings, { changed, remeasure }: OptionsNeeds): Array<HTMLElement> => {
     const set = <Key extends keyof Settings>(key: Key) => {
       return (value: Settings[Key]): void => {
         settings[key] = value;
@@ -127,7 +129,10 @@ const landSetting = (settings: Settings, changed: () => void): HTMLElement => {
         value: settings.sound,
       }),
       choiceGroup({
-        choose: set("rich"),
+        choose: (rich) => {
+          remeasure();
+          set("rich")(rich);
+        },
         label: "Image",
         options: [
           [true, "Belle"],
@@ -175,7 +180,7 @@ export const openOptions = (needs: OptionsNeeds): void => {
     el(
       "div",
       { class: "settings" },
-      ...settingsOf(play.settings, changed),
+      ...settingsOf(play.settings, needs),
       ...fullScreenSetting(play.voice),
       landSetting(play.settings, changed),
     ),

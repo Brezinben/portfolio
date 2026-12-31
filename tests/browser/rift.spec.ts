@@ -1,13 +1,27 @@
 import { type Page, expect, test } from "@playwright/test";
 import { quietPage, sessionWith } from "../helpers/island.ts";
 import { AxeBuilder } from "@axe-core/playwright";
-import { writeSave } from "../../src/game.ts";
+import { readSave, writeSave } from "../../src/game.ts";
 
 const RIFT_KO = 12,
   MODELS = /\/assets\/game\/models-/u,
   SAVE_KEY = "un-token-a-la-fois",
   // Le voyage suit l'horloge du navigateur : une boucle, le verre et l'arrivée.
   LONG = { timeout: 20_000 },
+  savedGame = (at: number): string => {
+    return writeSave({
+      at,
+      session: sessionWith({ lifetime: 700, tokens: 700 }),
+      settings: {
+        arrows: "placing",
+        motion: 1,
+        night: true,
+        rich: true,
+        sound: false,
+        theme: "dark",
+      },
+    });
+  },
   ask = async (page: Page) => {
     await page.goto("/");
     await expect(page.locator("[data-boot]")).toHaveCount(0, { timeout: 10_000 });
@@ -151,21 +165,7 @@ test("should give a returning player their game back after the trip", async ({ p
     ([key, text]) => {
       localStorage.setItem(key, text);
     },
-    [
-      SAVE_KEY,
-      writeSave({
-        at: Date.now(),
-        session: sessionWith({ lifetime: 700, tokens: 700 }),
-        settings: {
-          arrows: "placing",
-          motion: 1,
-          night: true,
-          rich: true,
-          sound: false,
-          theme: "dark",
-        },
-      }),
-    ] as const,
+    [SAVE_KEY, savedGame(Date.now())] as const,
   );
   await ask(page);
   await expect(rift(page).getByText("1958")).toBeVisible(LONG);
@@ -188,4 +188,37 @@ test("should keep the rift inside its own weight budget", async ({ page }) => {
 
   expect(weight).toBeGreaterThan(0);
   expect(weight).toBeLessThanOrEqual(RIFT_KO);
+});
+
+test("should not count the absence as paid when the visitor turns back on the way", async ({
+  page,
+}) => {
+  const savedAt = Date.now() - 7_200_000;
+
+  await page.addInitScript(
+    ([key, text]) => {
+      localStorage.setItem(key, text);
+    },
+    [SAVE_KEY, savedGame(savedAt)] as const,
+  );
+  await ask(page);
+  await expect(rift(page).getByRole("button", { name: "Passer" })).toBeVisible(LONG);
+  await page.goBack();
+  await expect(rift(page)).toHaveCount(0);
+
+  const text = await page.evaluate((key) => {
+    return localStorage.getItem(key);
+  }, SAVE_KEY);
+
+  expect(readSave(text ?? "")?.at).toBe(savedAt);
+});
+
+test("should show that the game loads when the rift fails", async ({ page }) => {
+  await holdGame(page);
+  await page.route(/\/rift\.[^/]*js$/u, async (route) => {
+    await route.abort();
+  });
+  await ask(page);
+
+  await expect(page.getByText("L'île s'allume…")).toBeVisible();
 });

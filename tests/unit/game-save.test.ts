@@ -6,11 +6,16 @@ import {
   TRIAL_IDS,
   UPGRADE_IDS,
   advance,
+  aimAt,
   buildPlan,
+  lift,
   newGame,
+  newHand,
   newSession,
+  pieceAt,
   place,
   readSave,
+  turnHand,
   writeSave,
 } from "../../src/game.ts";
 import { array, constantFrom, assert as holds, integer, property, record } from "fast-check";
@@ -165,4 +170,23 @@ it("should keep the pieces that wait to come back, filter setting included", () 
   session.ghosts = [{ keep: "false", kind: "filter", turn: 2, x: 20, y: 12 }];
 
   assert.deepEqual(readSave(save(session))?.session.ghosts, session.ghosts);
+});
+
+it("should keep the piece that the player is moving, where it stood", () => {
+  const session = newSession(),
+    hand = newHand(),
+    modem = place(session.board, { kind: "modem", turn: 1, x: 12, y: 16 });
+
+  assert.ok(modem);
+  assert.ok(lift(session, hand, modem));
+  aimAt(hand, { x: 20, y: 20 });
+  turnHand(hand);
+
+  const read = readSave(
+      writeSave({ at: 1000, carried: hand.carried, session, settings: SETTINGS }),
+    ),
+    kept = read && pieceAt(read.session.board, 12, 16);
+
+  assert.equal(kept?.kind, "modem");
+  assert.equal(kept.turn, 1);
 });

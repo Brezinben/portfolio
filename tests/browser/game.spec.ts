@@ -1,7 +1,10 @@
 import { type Page, expect, test } from "@playwright/test";
 import { openIsland, sessionWith, quietPage, spotOf, tokensOf } from "../helpers/island.ts";
+import { settled } from "../helpers/settled.ts";
+import { AxeBuilder } from "@axe-core/playwright";
 
-const boot = async (page: Page) => {
+const SAVE_KEY = "un-token-a-la-fois",
+  boot = async (page: Page) => {
     await page.goto("/");
     await expect(page.locator("[data-boot]")).toHaveCount(0, { timeout: 10_000 });
 
@@ -126,6 +129,49 @@ test("should keep the game from one visit to the next", async ({ page }) => {
   await expect(page.getByRole("button", { name: /^Donnée, niveau 1/u })).toBeVisible({
     timeout: 20_000,
   });
+});
+
+test("should keep a copy of a game it cannot read", async ({ page }) => {
+  await page.addInitScript((key) => {
+    localStorage.setItem(key, "{");
+  }, SAVE_KEY);
+  await openIsland(page);
+
+  await expect(page.getByText(/partie gardée est illisible/u)).toBeVisible();
+  expect(
+    await page.evaluate((key) => {
+      return localStorage.getItem(`${key}-illisible`);
+    }, SAVE_KEY),
+  ).toBe("{");
+});
+
+test("should open the game without its font", async ({ page }) => {
+  await page.route(/outfit[^/]*\.woff2$/u, async (route) => {
+    await route.abort();
+  });
+
+  await openIsland(page);
+});
+
+test("should offer a way out while the game loads", async ({ page }) => {
+  await quietPage(page);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.route(/\.glb$/u, async () => {
+    // Un réseau qui ne répond jamais.
+  });
+
+  const cli = await ask(page);
+
+  await expect(page.getByText("L'île s'allume…")).toBeVisible();
+  await settled(page);
+
+  const { violations } = await new AxeBuilder({ page }).analyze();
+
+  expect(violations).toEqual([]);
+  await page.getByRole("button", { name: "Revenir au terminal" }).press("Enter");
+
+  await expect(cli).toBeFocused();
+  await expect(page).toHaveURL(/#whoami$/u);
 });
 
 test.describe("with the mouse", () => {
@@ -294,6 +340,22 @@ test.describe("with the keyboard alone", () => {
 
     await press(page, "Delete");
     await expect(said(page)).toHaveText("Box internet : revendu, 15 tokens.");
+  });
+
+  test("should keep the machine in the hand when the page closes", async ({ page }) => {
+    await openIsland(page, sessionWith({ tokens: 0 }, [modem]));
+    await press(page, "ArrowLeft", 7);
+    await press(page, "ArrowUp");
+    await press(page, "Enter");
+    await page.getByRole("button", { name: "Déplacer" }).press("Enter");
+    await expect(island(page)).toBeFocused();
+
+    await page.reload();
+    await expect(island(page)).toBeFocused({ timeout: 20_000 });
+    await press(page, "ArrowLeft", 7);
+    await press(page, "ArrowUp");
+
+    await expect(said(page)).toHaveText(/: Box internet/u);
   });
 
   test("should close the sheet on Escape and give the island its focus back", async ({ page }) => {

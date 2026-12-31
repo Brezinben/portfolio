@@ -37,14 +37,8 @@ const BELT_SPEED = 2,
   CRANE_PACE = 0.35,
   DREAM_SECONDS = 60,
   DREAM_FACTOR = 4,
-  // Un objet bloqué attend juste avant la case d'après, sans y entrer.
+  // Sous 2 : le report « progress - 1 » sur la case suivante reste plus court qu'une case.
   MAX_PROGRESS = 1.999;
-
-// Ce que l'affichage et l'économie lisent après un pas.
-export type BoardEvent =
-  | { item: Item; piece: Piece; turn: Turn; type: "fed" }
-  | { item: Item; piece: Piece; type: "dropped" | "judged" | "released" | "swallowed" }
-  | { piece: Piece; type: "dreamed" | "watched" };
 
 export interface BoardRules {
   // Le facteur de vitesse des tapis.
@@ -58,7 +52,8 @@ export interface BoardRules {
 
 export interface Board extends BoardRules {
   cells: Array<Piece | undefined>;
-  events: Array<BoardEvent>;
+  // Ce que le Modèle a mangé depuis la dernière lecture.
+  bites: Array<Item>;
   nextId: number;
   pieces: Map<number, Piece>;
   side: number;
@@ -68,13 +63,13 @@ export interface Board extends BoardRules {
 export const createBoard = (side: number, rules: Partial<BoardRules> = {}): Board => {
   return {
     beltSpeed: 1,
+    bites: [],
     buildable: () => {
       return true;
     },
     cells: Array.from({ length: side * side }),
     dreams: false,
     errorEvery: FIRST_ERROR_EVERY,
-    events: [],
     nextId: 1,
     pieces: new Map(),
     side,
@@ -167,8 +162,8 @@ export const rotate = (piece: Piece): void => {
   reset(piece);
 };
 
-export const drain = (board: Board): Array<BoardEvent> => {
-  return board.events.splice(0);
+export const drain = (board: Board): Array<Item> => {
+  return board.bites.splice(0);
 };
 
 const recycles = (machine: Machine, item: Item): boolean => {
@@ -252,10 +247,9 @@ const recycles = (machine: Machine, item: Item): boolean => {
 
     return item.kind === "bit" && acceptsBit(piece, turn);
   },
-  swallow = (board: Board, machine: Machine, item: Item): void => {
+  swallow = (machine: Machine, item: Item): void => {
     if (dreamsOf(machine, item)) {
       machine.boost = DREAM_SECONDS;
-      board.events.push({ piece: machine, type: "dreamed" });
 
       return;
     }
@@ -263,7 +257,6 @@ const recycles = (machine: Machine, item: Item): boolean => {
     const stored: Item = recycles(machine, item) ? { kind: "sample", truth: true } : item;
 
     (machine.stock[stored.kind] ??= []).push(stored);
-    board.events.push({ item, piece: machine, type: "swallowed" });
   },
   carry = (piece: Exclude<Piece, Machine>, { item, progress, turn }: Arrival): void => {
     const truth = piece.kind === "inverter" ? !item.truth : item.truth;
@@ -274,7 +267,7 @@ const recycles = (machine: Machine, item: Item): boolean => {
     const { item, turn } = arrival;
 
     if (isMachine(piece)) {
-      swallow(board, piece, item);
+      swallow(piece, item);
 
       return;
     }
@@ -288,7 +281,7 @@ const recycles = (machine: Machine, item: Item): boolean => {
 
       case "core": {
         piece.eaten += 1;
-        board.events.push({ item, piece, turn, type: "fed" });
+        board.bites.push(item);
 
         break;
       }
@@ -301,7 +294,6 @@ const recycles = (machine: Machine, item: Item): boolean => {
 
       case "judge": {
         piece.received.push(item.truth);
-        board.events.push({ item, piece, type: "judged" });
 
         break;
       }
@@ -476,7 +468,6 @@ const flow = {
       flow.push(board, craneDrop(crane), { item, progress: 0.5, turn: crane.turn })
     ) {
       crane.load.shift();
-      board.events.push({ item, piece: crane, type: "dropped" });
     }
   },
 
@@ -533,7 +524,6 @@ const flow = {
 
     if (item && flow.push(board, outletOf(machine, turn), { item, progress: 0, turn })) {
       machine.output.shift();
-      board.events.push({ item, piece: machine, type: "released" });
     }
   },
 
@@ -659,8 +649,6 @@ const BIT = "bit",
     machine.made += 1;
 
     if (!output) {
-      board.events.push({ piece: machine, type: "watched" });
-
       return;
     }
 

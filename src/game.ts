@@ -1,6 +1,6 @@
 // Les règles du jeu « Un token à la fois ».
 //
-// La façade : la page et les tests passent par cette porte. Elle n'expose que ce qui a un
+// La façade : les tests passent par cette porte. Elle n'expose que ce qui a un
 // consommateur. L'écran du jeu, dans « game/screen/ », a sa propre porte : « open.ts ».
 export {
   type ChainKind,
@@ -21,7 +21,6 @@ export {
 } from "./game/data.ts";
 export { type Item, type Piece, portsOf } from "./game/pieces.ts";
 export {
-  type BoardEvent,
   canPlace,
   createBoard,
   drain,

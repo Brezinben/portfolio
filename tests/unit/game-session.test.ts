@@ -65,7 +65,7 @@ it("should pay each item the core eats", () => {
   const meals = run(session, 20);
 
   assert.ok(meals.length >= 7, `${meals.length} meals`);
-  assert.deepEqual(meals[0], { gain: 1.5, item: { kind: "sample", truth: true }, type: "fed" });
+  assert.deepEqual(meals[0], { gain: 1.5, item: { kind: "sample", truth: true } });
   assert.equal(session.game.tokens, meals.length * 1.5);
 });
 

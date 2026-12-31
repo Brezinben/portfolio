@@ -41,7 +41,7 @@ const LONGEST_FRAME = 0.4,
   SHORTEST_ABSENCE = 60,
   HOUR = 3600,
   WARM_UP = 60,
-  // L'Agent comptable laisse au joueur de quoi bâtir : il ne dépense qu'un dixième de la bourse.
+  // L'Agent comptable n'achète qu'un niveau qui coûte moins d'un dixième de la bourse.
   ACCOUNTANT_SHARE = 0.1,
   CORE_AT = (BOARD_SIDE - PIECES.core.size) / 2;
 
@@ -63,7 +63,6 @@ export interface Session {
 export interface Meal {
   gain: number;
   item: Item;
-  type: "fed";
 }
 
 export const newSession = (game: Game = newGame()): Session => {
@@ -151,16 +150,12 @@ const isAshore = (board: Board, { kind, x, y }: Blueprint): boolean => {
     }
   },
   digest = (session: Session): Array<Meal> => {
-    return drain(session.board).flatMap((event) => {
-      if (event.type !== "fed") {
-        return [];
-      }
-
-      const gain = feed(session.game, session.effects, event.item);
+    return drain(session.board).map((item) => {
+      const gain = feed(session.game, session.effects, item);
 
       session.gains.push({ at: session.game.seconds, tokens: gain });
 
-      return [{ gain, item: event.item, type: "fed" }];
+      return { gain, item };
     });
   };
 
@@ -234,14 +229,13 @@ export const retrainFactory = (session: Session): number => {
     return 0;
   }
 
-  const ghosts = session.effects.rebuilds
-      ? [...session.board.pieces.values()]
-          .flatMap((piece) => {
-            return blueprintOf(piece);
-          })
-          .toSorted((one, other) => {
-            return PRICED[one.kind].price - PRICED[other.kind].price;
-          })
+  const standing = [...session.board.pieces.values()].flatMap((piece) => {
+      return blueprintOf(piece);
+    }),
+    ghosts = session.effects.rebuilds
+      ? [...standing, ...session.ghosts].toSorted((one, other) => {
+          return PRICED[one.kind].price - PRICED[other.kind].price;
+        })
       : [],
     gain = retrain(session.game);
 
