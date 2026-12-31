@@ -384,16 +384,27 @@ class Player {
 export interface Report {
   finished: boolean;
   hours: number;
+  // La plus longue attente sans recherche, épreuve, île ni réentraînement, en minutes.
+  longestWait: number;
   retrains: number;
 }
 
 export const simulate = (pace: Pace): Report => {
   const player = new Player(pace);
-  let finished = false;
+  let finished = false,
+    longest = 0;
 
   while (!finished && player.time < LIMIT) {
+    const since = player.idleSince;
+
     finished = player.second();
+    longest = Math.max(longest, player.idleSince - since);
   }
 
-  return { finished, hours: player.time / HOUR, retrains: player.game.retrains };
+  return {
+    finished,
+    hours: player.time / HOUR,
+    longestWait: longest / 60,
+    retrains: player.game.retrains,
+  };
 };

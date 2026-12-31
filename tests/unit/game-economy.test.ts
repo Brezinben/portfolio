@@ -349,10 +349,11 @@ for (const [player, pace] of Object.entries({
   expert: { clicks: 7, secondsPerPiece: 2 },
   usual: { clicks: 4, secondsPerPiece: 4 },
 })) {
-  it(`should finish the simulated game of a ${player} player in about ten hours`, () => {
-    const { finished, hours } = simulate(pace);
+  it(`should finish the simulated game of a ${player} player in about ten hours, without a long wait`, () => {
+    const { finished, hours, longestWait } = simulate(pace);
 
     assert.equal(finished, true);
     assert.ok(hours > 9.5 && hours < 11.5, `${hours} hours`);
+    assert.ok(longestWait < 30, `${longestWait} minutes without anything new`);
   });
 }

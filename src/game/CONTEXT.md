@@ -101,9 +101,10 @@ _Avoid_: aide, astuce, tutoriel.
 L'animation d'un modèle 3D, écrite dans le fichier 3D. Une machine à l'arrêt n'en joue aucun.
 _Avoid_: animation, mouvement (le mouvement est le réglage du joueur).
 
-**Finesse** :
-Le niveau de détail du fichier 3D : `light`, `medium`, `fine`. Les trois fichiers ont le même squelette.
-_Avoid_: qualité, résolution.
+**Finesse** (`fineness`) :
+La richesse de l'image : ses modèles 3D, ses pixels, son halo, ses ombres, ses contours. Le jeu la baisse seul
+quand la carte graphique ne suit pas. Le réglage « Image » donne au joueur le dernier mot.
+_Avoid_: qualité, définition, niveau (réservé aux objets).
 
 ### Durer
 
