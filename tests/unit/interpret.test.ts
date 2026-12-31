@@ -188,6 +188,28 @@ it("should refuse and say so on sudo", () => {
   assert.equal(result.lines[1]?.m, "✗");
 });
 
+it("should ask for the game on surprise-me, and leave its trace", () => {
+  const { effects, lines } = interpret("/surprise-me", CONTEXT);
+
+  assert.deepEqual(effects.slice(-2), [
+    { event: "easter_egg", props: { nom: "surprise-me" }, type: "track" },
+    { type: "surprise" },
+  ]);
+  assert.ok(
+    lines.some(({ t }) => {
+      return t.includes("Le Modèle a faim");
+    }),
+  );
+});
+
+it("should not recognize surprise-me without its slash", () => {
+  const types = interpret("surprise-me", CONTEXT).effects.map(({ type }) => {
+    return type;
+  });
+
+  assert.ok(!types.includes("surprise"));
+});
+
 it("should answer 418 on coffee", () => {
   assert.equal(interpret("/coffee", CONTEXT).lines[1]?.m, "418");
 });

@@ -14,7 +14,7 @@ export type GlitchMode = "matrix" | "shift" | "sudo";
 export type Expression = "alert" | "happy" | "idle" | "laugh" | "sad" | "scared" | "sleep";
 
 // Ce que la coquille doit faire. L'interpréteur ne touche jamais au DOM : il décrit, elle
-// applique. Cette union est le contrat entre les deux seams.
+// applique. Cette union est le contrat entre l'interpréteur et la coquille.
 export type Effect =
   | { type: "activity"; name: string }
   // « lexical » n'est rempli que si un modèle doit choisir avant d'afficher. La coquille
@@ -40,6 +40,7 @@ export type Effect =
   | { type: "share"; kind: string; url: string }
   | { type: "shareMenu" }
   | { type: "state"; patch: { jokeIndex?: number; pending?: undefined } }
+  | { type: "surprise" }
   | { type: "theme"; name: string }
   | { type: "track"; event: string; props: Record<string, TrackValue> }
   | { type: "navigate"; id: string };

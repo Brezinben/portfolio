@@ -1,9 +1,13 @@
 import { expect, test } from "@playwright/test";
+import { openIsland } from "../helpers/island.ts";
 
 const BUDGET_KO = 150,
   TEXTE_KO = 60,
   ERROR_KO = 50,
   FUSION_KO = 24,
+  // Le code du jeu, puis ses modèles 3D. Ce poids ne part que si le visiteur ouvre le jeu.
+  GAME_CODE_KO = 200,
+  GAME_MODELS_KO = 200,
   // Un hôte tiers qui n'envoie pas timing-allow-origin fait rapporter un transferSize nul au
   // navigateur. Le poids de ces ressources est invisible, pas nul. Les nommer ici empêche
   // qu'un nouveau tiers entre dans la page et échappe au budget sans que personne ne le voie.
@@ -63,6 +67,37 @@ test("should keep the first load inside the weight budget", async ({ page }) => 
   });
 
   expect(inconnus, `third parties seen: ${JSON.stringify(measured.tiers)}`).toEqual([]);
+});
+
+test("should keep the game inside its own weight budget", async ({ page }) => {
+  await openIsland(page);
+
+  const weights = await page.evaluate(() => {
+      return performance
+        .getEntriesByType("resource")
+        .filter((entry) => {
+          return entry instanceof PerformanceResourceTiming;
+        })
+        .map((entry) => {
+          return { ko: entry.transferSize / 1024, path: new URL(entry.name).pathname };
+        });
+    }),
+    weightOf = (start: string): number => {
+      return weights
+        .filter(({ path }) => {
+          return path.startsWith(start);
+        })
+        .reduce((sum, { ko }) => {
+          return sum + ko;
+        }, 0);
+    };
+
+  expect(weightOf("/game."), JSON.stringify(weights)).toBeGreaterThan(0);
+  expect(weightOf("/game."), JSON.stringify(weights)).toBeLessThanOrEqual(GAME_CODE_KO);
+  expect(weightOf("/assets/game/models-"), JSON.stringify(weights)).toBeGreaterThan(0);
+  expect(weightOf("/assets/game/models-"), JSON.stringify(weights)).toBeLessThanOrEqual(
+    GAME_MODELS_KO,
+  );
 });
 
 // Le premier rendu tire une image de mascotte, et une seule. Elle porte les neuf états,

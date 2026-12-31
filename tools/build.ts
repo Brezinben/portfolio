@@ -1,6 +1,6 @@
 // Le dossier src/ reste la source lisible. dist/ est l'artefact compact, servi au visiteur.
 
-import { basename, dirname, extname, join, relative } from "node:path";
+import { basename, dirname, extname, join, relative, sep } from "node:path";
 import {
   cp,
   lstat,
@@ -56,13 +56,14 @@ const ROOT = fileURLToPath(new URL("../", import.meta.url)),
     "robots.txt",
     "sitemap.xml",
   ]),
-  STAMPED_EXTENSIONS = new Set([".css", ".js", ".pdf", ".png", ".svg", ".woff2"]),
+  STAMPED_EXTENSIONS = new Set([".css", ".glb", ".js", ".pdf", ".png", ".svg", ".woff2"]),
   PAGES = ["404.html", "index.html", "texte.html"],
-  // Un chunk paresseux prend le nom du dossier de son module : « radio.js », « webmcp.js ».
-  // Il porte l'empreinte comme tout actif, et « rewritePages » réécrit son nom dans le
-  // bundle en ligne, qui fait partie du texte de la page.
+  // Un chunk paresseux prend le nom de son domaine, un dossier de « src/ » ou de « src/terminal/ ».
+  // Il porte l'empreinte : « rewritePages » réécrit son nom dans le bundle en ligne.
   lazyName = (chunk: { facadeModuleId: string | null }) => {
-    return `${basename(dirname(String(chunk.facadeModuleId)))}.js`;
+    const folders = relative(SOURCE, String(chunk.facadeModuleId)).split(sep);
+
+    return `${folders[0] === "terminal" ? folders[1] : folders[0]}.js`;
   },
   MODULE_TAG = '<script type="module" src="app.ts"></script>',
   // Les icônes des succès partent en ligne dans la page. Un « use » vers un SVG externe

@@ -25,7 +25,21 @@
           "pattern": "src/interpret/**/*",
           "deny": ["src/terminal/**/*", "src/app.ts"],
         },
-        { "name": "coquille", "pattern": "src/terminal/**/*", "deny": ["src/interpret/**/*"] },
+        {
+          "name": "coquille",
+          "pattern": "src/terminal/**/*",
+          "deny": ["src/interpret/**/*", "src/game/**/*", "src/rift/**/*"],
+        },
+        {
+          "name": "jeu",
+          "pattern": "src/game/**/*",
+          "deny": ["src/interpret/**/*", "src/terminal/**/*", "src/app.ts"],
+        },
+        {
+          "name": "faille",
+          "pattern": "src/rift/**/*",
+          "deny": ["src/interpret/**/*", "src/terminal/**/*", "src/game/**/*", "src/app.ts"],
+        },
       ],
       "circularImportsDetection": { "enabled": true, "ignoreTypeImports": true },
       "orphanFilesDetection": true,

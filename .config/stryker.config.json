@@ -1,10 +1,23 @@
 {
   "testRunner": "command",
   "commandRunner": {
-    "command": "bun test tests/unit/ --path-ignore-patterns=**/artefact-sans-source.test.ts"
+    "command": "bun test tests/unit/ --path-ignore-patterns=**/artefact-sans-source.test.ts --timeout 60000"
   },
   "coverageAnalysis": "off",
   "mutate": [
+    "src/game/advice.ts",
+    "src/game/economy.ts",
+    "src/game/engine.ts",
+    "src/game/hand.ts",
+    "src/game/pieces.ts",
+    "src/game/plan.ts",
+    "src/game/route.ts",
+    "src/game/save.ts",
+    "src/game/screen/scene/fineness.ts",
+    "src/game/screen/scene/rhythm.ts",
+    "src/game/session.ts",
+    "src/game/trials.ts",
+    "src/rift/trip.ts",
     "src/interpret/**/*.ts",
     "src/terminal/achievements/store.ts",
     "src/terminal/format.ts",
