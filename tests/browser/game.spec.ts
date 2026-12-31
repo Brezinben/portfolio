@@ -94,6 +94,7 @@ test("should explain itself in the log without WebGL 2", async ({ page }) => {
 });
 
 test("should explain itself in the log when the game does not arrive", async ({ page }) => {
+  await quietPage(page);
   await page.route(/\.glb$/u, async (route) => {
     await route.abort();
   });

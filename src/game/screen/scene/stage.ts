@@ -12,6 +12,7 @@ import {
 } from "three";
 import { type Burst, Crumbs } from "./crumbs.ts";
 import type { Item, Piece } from "../../pieces.ts";
+import { type Fineness, finenessOf } from "./fineness.ts";
 import { Ground, type Land } from "./ground.ts";
 import {
   type Look,
@@ -38,6 +39,8 @@ import { View } from "./view.ts";
 import { takePortraits } from "./portraits.ts";
 
 const ARROWS = "fleches",
+  // Au-delà, l'œil ne voit plus la différence, et la carte la paie.
+  SHARPEST = 1.75,
   HALO = { radius: 0.35, strength: 0.5, threshold: 0.92 };
 
 export interface Frame extends OverlayFrame {
@@ -54,12 +57,11 @@ export interface StageStyle {
   // De 0, aucun mouvement, à 1, tous.
   motion: number;
   night: boolean;
-  // Vrai : le halo, et tous les pixels de l'écran.
-  rich: boolean;
   theme: string;
 }
 
 export class Stage {
+  fineness: Fineness = finenessOf(0);
   portraits: ReadonlyMap<string, string> = new Map();
   readonly view: View;
   readonly #actors: Actors;
@@ -71,13 +73,14 @@ export class Stage {
   readonly #halo: UnrealBloomPass;
   readonly #look: Look;
   readonly #models: Models;
+  #frames = 0;
   #now = 0;
   readonly #overlay: Overlay;
   readonly #renderer: WebGLRenderer;
   readonly #scene = new Scene();
   #size = "";
   readonly #world: SwayingPaint | undefined;
-  #style: StageStyle = { motion: 1, night: true, rich: true, theme: "dark" };
+  #style: StageStyle = { motion: 1, night: true, theme: "dark" };
 
   private constructor(canvas: HTMLCanvasElement, renderer: WebGLRenderer, models: Models) {
     this.#canvas = canvas;
@@ -158,7 +161,8 @@ export class Stage {
   }
 
   draw({ arrows, board, cursor, grid, lead, past, preview, seconds }: Frame): void {
-    const { motion, rich } = this.#style;
+    const { motion } = this.#style,
+      { outlines } = this.fineness;
 
     this.#pass(seconds);
     this.#resize();
@@ -173,14 +177,26 @@ export class Stage {
       this.#batches.hidden.add(ARROWS);
     }
 
+    this.#batches.outlined = outlines;
     this.#batches.begin();
     this.#ground.draw(this.#batches, this.#now, motion);
     this.#actors.draw(board, this.#now, motion > 0 ? lead : 0);
     this.#overlay.draw({ cursor, past, preview }, motion > 0 ? this.#now : 0);
     this.#batches.end();
     this.#crumbs.draw(seconds);
+    this.#render(seconds);
+  }
 
-    if (rich && this.#look.night.value > 0.02) {
+  #render(seconds: number): void {
+    const { halo, shadowEvery } = this.fineness,
+      { shadowMap } = this.#renderer;
+
+    // Une ombre rare suit encore les objets : figée, elle resterait sur un tapis vide.
+    this.#frames += 1;
+    shadowMap.autoUpdate = shadowEvery === 1;
+    shadowMap.needsUpdate = this.#frames % shadowEvery === 0;
+
+    if (halo && this.#look.night.value > 0.02) {
       this.#halo.strength = HALO.strength * this.#look.night.value;
       this.#composer.render(seconds);
     } else {
@@ -220,7 +236,7 @@ export class Stage {
 
   #resize(): void {
     const { clientHeight, clientWidth } = this.#canvas,
-      ratio = Math.min(devicePixelRatio, this.#style.rich ? 1.75 : 1),
+      ratio = Math.min(devicePixelRatio, SHARPEST) * this.fineness.pixels,
       size = `${clientWidth} ${clientHeight} ${ratio}`;
 
     if (size === this.#size) {

@@ -62,6 +62,8 @@ const WHITE = new Color("#ffffff");
 export class Batches {
   // Les flèches des tapis sont une partie du modèle, montrée à la demande.
   readonly hidden = new Set<string>();
+  // Les contours doublent les appels de dessin : une carte lente s'en passe.
+  outlined = true;
   readonly #euler = new Euler();
   readonly #lots = new Map<Part, Lot>();
   readonly #ground = new Matrix4();
@@ -126,7 +128,7 @@ export class Batches {
       if (outline) {
         outline.geometry = geometry;
         outline.count = count;
-        outline.visible = count > 0;
+        outline.visible = this.outlined && count > 0;
       }
     }
   }

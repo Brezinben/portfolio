@@ -1,6 +1,7 @@
 // La table de jeu : l'île, ce qui l'entoure, et l'horloge qui fait avancer le tout.
 
 import { BOARD_SIDE, ISLANDS, TRIALS, type TrialId } from "../data.ts";
+import { FinenessWatch, LIGHT_LEVEL, finenessOf } from "./scene/fineness.ts";
 import { Hud, type PanelName } from "./hud.ts";
 import { Play, type PlayNeeds } from "./play.ts";
 import type { Room } from "./scene/view.ts";
@@ -25,9 +26,6 @@ const SAVE_EVERY = 10,
   // La vue montre l'île et un peu de mer.
   VIEW_MARGIN = 1.6,
   WIDEST_VIEW = 46,
-  // La carte graphique montre sa vitesse sur ces images, une fois l'île arrivée.
-  TRIAL_FRAMES = 240,
-  FAST_FRAME = 1 / 50,
   TRIAL_ADVICE = "Relie chaque Pile au Juge, à travers tes pièces. Ici, tout est gratuit.";
 
 export interface TableNeeds extends PlayNeeds {
@@ -47,13 +45,14 @@ export class Table {
   // La dernière question se pose une fois par visite : le joueur peut fermer et réfléchir.
   #endingAsked = false;
   readonly #hud: Hud;
+  #isRefined = false;
   #last = performance.now();
   readonly #needs: TableNeeds;
   readonly #play: Play;
   readonly #sheet: Sheet;
   #sinceHud = HUD_EVERY;
   #sinceSave = 0;
-  readonly #trial = { frames: 0, seconds: 0 };
+  readonly #watch = new FinenessWatch();
   readonly #stopping = new AbortController();
   // Un circuit commencé reste là quand le joueur sort de l'atelier et y revient.
   readonly #trials = new Map<TrialId, Trial>();
@@ -240,6 +239,7 @@ export class Table {
       openOptions({
         ...common,
         changed: () => {
+          this.#watch.reset();
           this.#dress();
         },
         erase: () => {
@@ -283,24 +283,33 @@ export class Table {
     }
   }
 
-  // La finesse la plus riche arrive en fond, sur une carte graphique qui tient déjà 50 images par seconde.
-  async #tryFineModels(seconds: number): Promise<void> {
-    const { fineModels, settings, stage } = this.#needs,
-      trial = this.#trial;
+  // Le joueur choisit « Légère » une fois pour toutes. « Belle » laisse la carte graphique dire ce qu'elle tient.
+  #measure(seconds: number): void {
+    const { settings, stage } = this.#needs;
 
-    if (trial.frames === TRIAL_FRAMES || fineModels === undefined || !settings.rich) {
+    this.#watch.feed(seconds);
+    stage.fineness = finenessOf(
+      settings.rich ? this.#watch.level : Math.max(LIGHT_LEVEL, this.#watch.level),
+    );
+
+    if (this.#watch.isProven && settings.rich && !this.#isRefined) {
+      this.#isRefined = true;
+      void this.#refine();
+    }
+  }
+
+  // Les modèles les plus fins arrivent en fond, sur une carte graphique qui a montré sa vitesse.
+  async #refine(): Promise<void> {
+    const { fineModels, stage } = this.#needs;
+
+    if (fineModels === undefined) {
       return;
     }
 
-    trial.frames += 1;
-    trial.seconds += seconds;
-
-    if (trial.frames === TRIAL_FRAMES && trial.seconds < TRIAL_FRAMES * FAST_FRAME) {
-      try {
-        await stage.refine(fineModels);
-      } catch {
-        // La finesse moyenne reste en place : rien ne manque au jeu.
-      }
+    try {
+      await stage.refine(fineModels);
+    } catch {
+      // La finesse moyenne reste en place : rien ne manque au jeu.
     }
   }
 
@@ -335,7 +344,7 @@ export class Table {
     this.#welcomeBack(elapsed);
     this.#play.advance(seconds);
     this.#sheet.refresh();
-    void this.#tryFineModels(seconds);
+    this.#measure(elapsed);
     this.#needs.canvas.toggleAttribute("data-placing", busy);
 
     if (this.#sinceHud >= HUD_EVERY) {
