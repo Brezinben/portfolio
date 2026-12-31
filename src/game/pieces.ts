@@ -12,13 +12,15 @@ import {
 
 export type Turn = 0 | 1 | 2 | 3;
 
-const TURNS: ReadonlyArray<Turn> = [0, 1, 2, 3],
-  SHIFTS: Record<Turn, readonly [number, number]> = {
-    0: [0, 1],
-    1: [1, 0],
-    2: [0, -1],
-    3: [-1, 0],
-  };
+const TURNS: ReadonlyArray<Turn> = [0, 1, 2, 3];
+
+// Le pas d'une case dans chaque sens.
+export const SHIFTS: Record<Turn, readonly [number, number]> = {
+  0: [0, 1],
+  1: [1, 0],
+  2: [0, -1],
+  3: [-1, 0],
+};
 
 export interface Cell {
   x: number;
@@ -151,22 +153,23 @@ export const isMachine = (piece: Piece): piece is Machine => {
   return Object.hasOwn(MACHINES, piece.kind);
 };
 
-const isMachineKind = (kind: PieceKind): kind is MachineKind => {
-    return Object.hasOwn(MACHINES, kind);
-  },
-  createMachine = (kind: MachineKind, placed: Placed): Machine => {
-    return {
-      ...placed,
-      batch: undefined,
-      boost: 0,
-      kind,
-      made: 0,
-      output: [],
-      progress: 0,
-      status: "waiting",
-      stock: {},
-    };
+export const isMachineKind = (kind: PieceKind): kind is MachineKind => {
+  return Object.hasOwn(MACHINES, kind);
+};
+
+const createMachine = (kind: MachineKind, placed: Placed): Machine => {
+  return {
+    ...placed,
+    batch: undefined,
+    boost: 0,
+    kind,
+    made: 0,
+    output: [],
+    progress: 0,
+    status: "waiting",
+    stock: {},
   };
+};
 
 // Une pièce vide, posée à cet endroit.
 export const createPiece = (kind: PieceKind, placed: Placed): Piece => {
@@ -298,10 +301,13 @@ const NO_INPUT: ReadonlySet<PieceKind> = new Set(["battery", "modem"]),
     return NO_OUTPUT.has(piece.kind) ? [] : [piece.turn];
   };
 
-// Les cases voisines où brancher un tapis. Un tapis et un Pont acceptent de partout : ils n'ont
-// pas de port.
+export const isRoad = ({ kind }: Piece): boolean => {
+  return kind === "belt" || kind === "bridge";
+};
+
+// Les cases voisines où brancher un tapis. Un tapis et un Pont n'ont pas de port.
 export const portsOf = (piece: Piece): Ports => {
-  if (piece.kind === "belt" || piece.kind === "bridge") {
+  if (isRoad(piece)) {
     return { inputs: [], outputs: [] };
   }
 

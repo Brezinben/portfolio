@@ -1,5 +1,5 @@
 // Ce que le joueur fait, sans savoir comment il le fait : la souris, le doigt, le clavier et les
-// boutons appellent ces mêmes gestes.
+// boutons appellent ces mêmes actions.
 
 import { type Cell, type Piece, isFixed, isMachine } from "../pieces.ts";
 import {

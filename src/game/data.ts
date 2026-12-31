@@ -1,5 +1,4 @@
-// Toutes les valeurs et tous les textes du jeu. Le moteur, l'économie, l'affichage et la partie
-// simulée lisent ce seul fichier.
+// Les valeurs et les textes des pièces, des objets, des recherches et des épreuves.
 
 export const TICK = 1 / 20;
 
@@ -346,7 +345,7 @@ export interface TreeNode<Id extends string> {
   year?: string;
 }
 
-// Perdu à chaque réentraînement.
+// Perdu à chaque réentraînement, sauf les rangs qu'une amélioration garde.
 export const RESEARCHES: Record<ResearchId, TreeNode<ResearchId>> = {
   accountant: {
     after: ["helper", "parameters"],

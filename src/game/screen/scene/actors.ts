@@ -13,12 +13,13 @@ import {
   isMachine,
   portsOf,
   turned,
+  SHIFTS,
 } from "../../pieces.ts";
 import type { Batches, Drawing, Motion } from "./batches.ts";
 import { ITEM_MODELS, ITEM_PAINTS, MODELS } from "./palette.ts";
 import type { Models } from "./models.ts";
 import type { PieceKind } from "../../data.ts";
-import { Color } from "three";
+import { Color, MathUtils } from "three";
 import { Rhythm } from "./rhythm.ts";
 
 const BELT_TOP = 0.22,
@@ -40,17 +41,8 @@ const BELT_TOP = 0.22,
   }),
   STONE = new Color("#b4c0f4"),
   WRONG = new Color("#ff5a4a"),
-  STEPS: Record<Turn, readonly [number, number]> = {
-    0: [0, 1],
-    1: [1, 0],
-    2: [0, -1],
-    3: [-1, 0],
-  },
   angle = (turn: number): number => {
     return (turn * Math.PI) / 2;
-  },
-  mix = (from: number, to: number, part: number): number => {
-    return from + (to - from) * part;
   },
   smooth = (part: number): number => {
     return part * part * (3 - 2 * part);
@@ -61,7 +53,7 @@ const BELT_TOP = 0.22,
 
 // Le tapis d'avant verse-t-il dans cette case, dans ce sens ?
 const feeds = (board: Board, belt: Belt, turn: Turn): boolean => {
-    const [dx, dy] = STEPS[turn],
+    const [dx, dy] = SHIFTS[turn],
       before = pieceAt(board, belt.x - dx, belt.y - dy);
 
     if (!before) {
@@ -97,7 +89,7 @@ const feeds = (board: Board, belt: Belt, turn: Turn): boolean => {
   isTwin = (board: Board, { kind, size, x, y }: Machine): boolean => {
     return (
       (Math.floor(x / size) + Math.floor(y / size)) % 2 === 1 &&
-      Object.values(STEPS).some(([dx, dy]) => {
+      Object.values(SHIFTS).some(([dx, dy]) => {
         return pieceAt(board, x + dx * size, y + dy * size)?.kind === kind;
       })
     );
@@ -114,7 +106,8 @@ const isIdle = (piece: Piece): boolean => {
 
     return "item" in piece && !piece.item;
   },
-  // Les autres pièces font naître leur objet : il n'arrive d'aucun côté.
+  // Seules ces pièces dessinent le virage d'un objet. Ailleurs, il se dessine tout droit, dans le
+  // sens de la pièce.
   LINKED: ReadonlySet<PieceKind> = new Set(["belt", "filter", "splitter"]);
 
 interface Bounce {
@@ -288,8 +281,8 @@ export class Actors {
   #along(piece: Piece, { from, progress, to }: Passage): Carried {
     const part = Math.min(1, progress + (progress < 1 ? this.#lead : 0)),
       left = 1 - part,
-      [inX, inY] = STEPS[from],
-      [outX, outY] = STEPS[to],
+      [inX, inY] = SHIFTS[from],
+      [outX, outY] = SHIFTS[to],
       quarters = ((to - from + 6) % 4) - 2;
 
     return {
@@ -314,7 +307,12 @@ export class Actors {
       z = crane.y + crane.size / 2 + Math.cos(heading) * 5.5;
 
     this.#drawItem(
-      { heading, x: mix(x, drop.x + 0.5, there), y: 0.9, z: mix(z, drop.y + 0.5, there) },
+      {
+        heading,
+        x: MathUtils.lerp(x, drop.x + 0.5, there),
+        y: 0.9,
+        z: MathUtils.lerp(z, drop.y + 0.5, there),
+      },
       item,
     );
   }

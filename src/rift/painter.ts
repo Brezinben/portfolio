@@ -7,12 +7,12 @@ import { drawPage } from "./page.ts";
 import { Target } from "./target.ts";
 import { type Paints, readPaints } from "./paints.ts";
 
-// Le lancer de rayons coûte cher : au-delà de ce nombre de pixels, il ne se voit plus mieux.
 // L'île se montre de nuit : ses caractères ont besoin de plus de lumière que ceux du tunnel.
 const NIGHT_GAIN = 2.2,
   // Un écran étroit coupe les côtés : le tunnel s'y montre de plus loin.
   NARROWEST = 0.6,
   NARROW = 1.3,
+  // Le lancer de rayons coûte cher : au-delà de ce nombre de pixels, il ne se voit plus mieux.
   SCENE_PIXELS = 640 * 360,
   // Au-dessous, les objets du tunnel ne se reconnaissent plus.
   FEWEST_PIXELS = SCENE_PIXELS / 16,

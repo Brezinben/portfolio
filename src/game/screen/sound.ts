@@ -1,4 +1,4 @@
-// Les sons du jeu : un « plop » par geste, fabriqué sur place. Coupés au départ.
+// Les sons du jeu : un « plop » par action, fabriqué sur place. Coupés au départ.
 
 import type { Settings } from "../save.ts";
 
@@ -22,7 +22,7 @@ export class Sound {
       return;
     }
 
-    // Le navigateur refuse un contexte né avant le premier geste du joueur.
+    // Le navigateur refuse un contexte né avant la première action du joueur.
     this.#context ??= new AudioContext();
 
     const { currentTime, destination } = this.#context,

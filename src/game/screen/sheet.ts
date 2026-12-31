@@ -1,7 +1,14 @@
 // La fiche d'une pièce : ce qu'elle fait, son état, et ce que le joueur peut en faire.
 
 import { ITEMS, type ItemKind, MACHINES, type MachineKind, PIECES } from "../data.ts";
-import { type FilterKeep, type Piece, isFixed, isMachine, portsOf } from "../pieces.ts";
+import {
+  type FilterKeep,
+  type Piece,
+  isFixed,
+  isMachine,
+  isMachineKind,
+  portsOf,
+} from "../pieces.ts";
 import { type Play, stateOf } from "./play.ts";
 import { actionButton, choiceGroup, closeButton } from "./buttons.ts";
 import { el, write } from "./elements.ts";
@@ -10,9 +17,6 @@ import { linkFrom } from "./keyboard.ts";
 const EDGE = 12,
   // Un nombre ne se sépare jamais de son unité.
   NARROW = "\u00A0",
-  isMachineKind = (kind: string): kind is MachineKind => {
-    return Object.hasOwn(MACHINES, kind);
-  },
   amount = ({ count, kind }: { count: number; kind: ItemKind }): string => {
     return `${count}${NARROW}${ITEMS[kind].name.toLowerCase()}${count > 1 ? "s" : ""}`;
   },

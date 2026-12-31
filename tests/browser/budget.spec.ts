@@ -5,7 +5,7 @@ const BUDGET_KO = 150,
   TEXTE_KO = 60,
   ERROR_KO = 50,
   FUSION_KO = 24,
-  // Le code du jeu, puis ses modèles 3D. Ce poids ne part qu'à la commande « /surprise-me ».
+  // Le code du jeu, puis ses modèles 3D. Ce poids ne part que si le visiteur ouvre le jeu.
   GAME_CODE_KO = 200,
   GAME_MODELS_KO = 200,
   // Un hôte tiers qui n'envoie pas timing-allow-origin fait rapporter un transferSize nul au

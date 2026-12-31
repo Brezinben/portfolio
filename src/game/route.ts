@@ -1,10 +1,9 @@
 // Le tracé d'un tapis, de la case où le joueur appuie à la case qu'il vise.
 //
-// « planRoute » décide seule où un tapis passe. L'aperçu, la pose et le clavier lisent sa réponse :
-// ce que l'aperçu accepte se pose en entier.
+// « planRoute » décide seule où un tapis passe : ce qu'elle accepte se pose en entier.
 
 import { type Board, countOf, pieceAt, place, remove } from "./engine.ts";
-import { type Cell, type Piece, type Turn, outletOf, portsOf, turned } from "./pieces.ts";
+import { type Cell, type Piece, type Turn, isRoad, outletOf, portsOf, turned } from "./pieces.ts";
 
 export type Refusal =
   | "bridgeBend"
@@ -58,10 +57,7 @@ interface Passage extends Cell {
 
 type Verdict = Pick<RouteCell, "action" | "refusal" | "turn">;
 
-const isRoad = (piece: Piece): boolean => {
-    return piece.kind === "belt" || piece.kind === "bridge";
-  },
-  opposed = (one: Turn | undefined, other: Turn): boolean => {
+const opposed = (one: Turn | undefined, other: Turn): boolean => {
     return one !== undefined && one === turned(other, 2);
   },
   isFree = (board: Board, { x, y }: Cell): boolean => {

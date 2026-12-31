@@ -8,6 +8,7 @@ import {
   type ChainKind,
   ISLANDS,
   ITEMS,
+  type ItemKind,
   PIECES,
   TRIALS,
   TRIAL_IDS,
@@ -48,28 +49,16 @@ const spoken = (value: number): string => {
   spokenOffer = (name: string, price: number, status: string | undefined): string => {
     return `${name}, ${status ? status.toLowerCase() : spoken(price)}`;
   },
-  itemOf = (kind: ChainKind): string => {
-    return {
-      agent: ITEMS.action.name,
-      chip: ITEMS.vector.name,
-      computer: ITEMS.chunk.name,
-      gpu: ITEMS.answer.name,
-      lavaLamp: ITEMS.thought.name,
-      modem: ITEMS.sample.name,
-      worldServer: ITEMS.world.name,
-    }[kind];
-  },
-  itemModel = (kind: ChainKind): string => {
-    return {
-      agent: ITEM_MODELS.action,
-      chip: ITEM_MODELS.vector,
-      computer: ITEM_MODELS.chunk,
-      gpu: ITEM_MODELS.answer,
-      lavaLamp: ITEM_MODELS.thought,
-      modem: ITEM_MODELS.sample,
-      worldServer: ITEM_MODELS.world,
-    }[kind];
-  };
+  // Ce que fabrique chaque maillon.
+  MADE = {
+    agent: "action",
+    chip: "vector",
+    computer: "chunk",
+    gpu: "answer",
+    lavaLamp: "thought",
+    modem: "sample",
+    worldServer: "world",
+  } as const satisfies Record<ChainKind, ItemKind>;
 
 export class Hud {
   readonly elements: ReadonlyArray<HTMLElement>;
@@ -253,7 +242,7 @@ export class Hud {
   }
 
   #levelRow(kind: ChainKind): HTMLElement {
-    const row = offerButton(picture(this.#portraits, itemModel(kind)), () => {
+    const row = offerButton(picture(this.#portraits, ITEM_MODELS[MADE[kind]]), () => {
       const { game } = this.#play.session,
         missing = levelPrice(game, kind) - game.tokens;
 
@@ -306,7 +295,7 @@ export class Hud {
     const { game } = this.#play.session;
 
     for (const [kind, row] of this.#levels) {
-      const name = itemOf(kind),
+      const { name } = ITEMS[MADE[kind]],
         level = game.levels[kind],
         price = levelPrice(game, kind);
 

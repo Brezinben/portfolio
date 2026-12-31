@@ -46,5 +46,5 @@ Pour tester une construction, écrivez `PORTFOLIO_DIST=dist.test`.
 
 - [`AGENTS.md`](AGENTS.md) : les règles de travail du dépôt.
 - [`CONTEXT.md`](CONTEXT.md) : le vocabulaire du projet.
-- [`CONTEXT-MAP.md`](CONTEXT-MAP.md) : les trois contextes et leurs tests.
+- [`CONTEXT-MAP.md`](CONTEXT-MAP.md) : les contextes et leurs tests.
 - [`docs/adr/`](docs/adr/) : les décisions d'architecture.

@@ -19,7 +19,7 @@ export interface TreeEntry<Id extends string> extends Pick<
   id: Id;
   image: Element;
   state: NodeState;
-  // La raison écrite sous le nœud qui attend une épreuve.
+  // La phrase qui nomme l'épreuve demandée, ajoutée au texte du détail.
   wait: string;
 }
 

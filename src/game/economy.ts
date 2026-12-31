@@ -453,7 +453,7 @@ export const retrain = (game: Game): number => {
 
 const UNITS = ["k", "M", "Md", "B", "Bd", "T", "Td", "Q", "Qd"];
 
-// Un nombre lisible d'un coup d'œil, tronqué. L'espace insécable garde l'unité sur la ligne.
+// Un nombre lisible d'un coup d'œil. L'espace insécable garde l'unité sur la ligne.
 export const short = (value: number): string => {
   if (value < 1000) {
     return value < 10 && value % 1 > 0

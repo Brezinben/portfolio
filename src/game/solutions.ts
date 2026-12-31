@@ -1,6 +1,6 @@
 import type { TrialId } from "./data.ts";
 
-// Une solution par épreuve, trouvée par recherche automatique puis vérifiée dans le moteur.
+// Une solution par épreuve.
 // « plan.ts » donne le sens de chaque signe.
 export const SOLUTIONS: Record<TrialId, ReadonlyArray<string>> = {
   and: [

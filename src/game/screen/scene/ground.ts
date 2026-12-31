@@ -6,6 +6,7 @@ import {
   DirectionalLight,
   ExtrudeGeometry,
   HemisphereLight,
+  MathUtils,
   Mesh,
   MeshStandardMaterial,
   PlaneGeometry,
@@ -49,9 +50,6 @@ const SEA_LEVEL = -1.5,
   SUN_DAY = new Color("#ffe9c4"),
   SUN_NIGHT = new Color("#86a4ff"),
   SKY_NIGHT = new Color("#8f9cff"),
-  mix = (from: number, to: number, part: number): number => {
-    return from + (to - from) * part;
-  },
   // Un hasard toujours le même : le décor ne bouge pas d'une visite à l'autre.
   chance = (seed: number): number => {
     const wave = Math.sin(seed * 127.1 + 311.7) * 43_758.5453;
@@ -112,7 +110,7 @@ const pebble = ({ bumps, depth, height, top, width }: Pebble): BufferGeometry =>
       wide = land.x1 - land.x0,
       deep = land.y1 - land.y0,
       dice = chance(index + 1),
-      along = mix(-0.4, (side < 2 ? wide : deep) + 0.4, chance(index * 3 + 2)),
+      along = MathUtils.lerp(-0.4, (side < 2 ? wide : deep) + 0.4, chance(index * 3 + 2)),
       out = 0.7 + dice * (land.beach - 1.6),
       spots = [
         { x: along, z: -out },
@@ -288,7 +286,11 @@ export class Ground {
   draw(batches: Batches, now: number, motion: number): void {
     const grown = motion > 0 ? springUp((now - this.#born) * 0.9 + 0.1) : 1;
 
-    this.#island.scale.set(mix(0.86, 1, grown), mix(1.5, 1, grown), mix(0.86, 1, grown));
+    this.#island.scale.set(
+      MathUtils.lerp(0.86, 1, grown),
+      MathUtils.lerp(1.5, 1, grown),
+      MathUtils.lerp(0.86, 1, grown),
+    );
 
     const gestures = this.#rhythm.at(motion > 0 ? this.#performers() : [], now);
 
@@ -312,15 +314,15 @@ export class Ground {
   // « night » va de 0 à 1.
   light(renderer: WebGLRenderer, night: number): void {
     for (const { day, material } of this.#colors) {
-      material.color.copy(day).multiplyScalar(mix(1, 0.5, night));
+      material.color.copy(day).multiplyScalar(MathUtils.lerp(1, 0.5, night));
     }
 
     this.#scene.background = this.#sea.material.color;
     this.#sun.color.copy(SUN_DAY).lerp(SUN_NIGHT, night);
-    this.#sun.intensity = mix(2.9, 1.5, night);
+    this.#sun.intensity = MathUtils.lerp(2.9, 1.5, night);
     this.#sky.color.copy(WHITE).lerp(SKY_NIGHT, night);
-    this.#sky.intensity = mix(1.15, 1.25, night);
-    renderer.toneMappingExposure = mix(0.98, 1.05, night);
+    this.#sky.intensity = MathUtils.lerp(1.15, 1.25, night);
+    renderer.toneMappingExposure = MathUtils.lerp(0.98, 1.05, night);
 
     for (const [index, glow] of this.#glows.entries()) {
       glow.intensity = this.#decor.length > 0 ? night * (index < LAMPS ? 9 : 5) : 0;

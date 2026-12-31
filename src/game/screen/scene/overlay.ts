@@ -1,10 +1,10 @@
-// Ce qui se montre pendant un geste : les fantômes, les ports et le curseur du clavier.
+// Ce qui se montre pendant une action : les fantômes, les ports et le curseur du clavier.
 
 import { Color, Mesh, MeshStandardMaterial, RingGeometry, type Scene } from "three";
 import type { Ghost, Preview, ShownPort } from "../../hand.ts";
 import { Batches, type Pose } from "./batches.ts";
 import type { Blueprint } from "../../blueprint.ts";
-import type { Cell } from "../../pieces.ts";
+import { type Cell, SHIFTS } from "../../pieces.ts";
 import { MODELS } from "./palette.ts";
 import type { Models } from "./models.ts";
 import { PIECES } from "../../data.ts";
@@ -16,12 +16,6 @@ const SMALL_SIGN = 0.75,
 
     return { heading: (turn * Math.PI) / 2, height: 0.04, x: x + size / 2, z: y + size / 2 };
   },
-  STEPS = [
-    [0, 1],
-    [1, 0],
-    [0, -1],
-    [-1, 0],
-  ] as const,
   SIGNS = { input: "port-entree", output: "port-sortie", reject: "port-rejet" } as const;
 
 interface OverlayPaint {
@@ -52,7 +46,7 @@ export class Overlay {
       material: ghostMaterial(look, new Color("#1fae7a")),
     });
     this.#no = new Batches(scene, models, { material: ghostMaterial(look, new Color("#ff2d1f")) });
-    // Bleu : l'ancienne usine attend ses tokens. Vert et rouge répondent à un geste.
+    // Bleu : l'ancienne usine attend ses tokens. Vert et rouge répondent à une action.
     this.#past = new Batches(scene, models, {
       material: ghostMaterial(look, new Color("#4c7dff")),
     });
@@ -116,7 +110,7 @@ export class Overlay {
       const model = open ? SIGNS[role] : "port-ferme",
         seconds = this.#models.all.get(model)?.gesture?.seconds ?? 1,
         size = small ? SMALL_SIGN : 1,
-        [dx, dy] = STEPS[turn],
+        [dx, dy] = SHIFTS[turn],
         inward = role === "input" ? 0.5 : -0.5;
 
       this.#signs.draw({

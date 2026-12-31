@@ -30,7 +30,6 @@ interface Crumb {
 export interface Burst {
   color: ColorRepresentation;
   count: number;
-  force?: number;
   x: number;
   y: number;
   z: number;
@@ -55,13 +54,13 @@ export class Crumbs {
     scene.add(this.#mesh);
   }
 
-  burst({ color, count, force = 1, x, y, z }: Burst): void {
+  burst({ color, count, x, y, z }: Burst): void {
     const shade = new Color(color),
       room = MOST - this.#crumbs.length;
 
     for (let index = 0; index < Math.min(room, count * this.motion); index += 1) {
       const angle = Math.random() * Math.PI * 2,
-        speed = (0.6 + Math.random() * 1.6) * force;
+        speed = 0.6 + Math.random() * 1.6;
 
       this.#crumbs.push({
         age: 0,
@@ -69,7 +68,7 @@ export class Crumbs {
         life: 0.5 + Math.random() * 0.5,
         size: 0.05 + Math.random() * 0.08,
         vx: Math.cos(angle) * speed,
-        vy: (1.8 + Math.random() * 2.6) * force,
+        vy: 1.8 + Math.random() * 2.6,
         vz: Math.sin(angle) * speed,
         x,
         y,

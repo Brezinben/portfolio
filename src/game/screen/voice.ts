@@ -9,7 +9,7 @@ export class Voice {
   readonly advice = el("p", { "aria-live": "polite", class: "glass advice" });
   readonly flights = el("div", { "aria-hidden": "true", class: "flights" });
   motion = 1;
-  // Dit la case visée au clavier. Elle ne se voit pas : le curseur se voit déjà sur l'île.
+  // Annonce la case visée et ce qui vient de se faire. Invisible : l'île le montre déjà.
   readonly status = el("p", { class: "unseen", role: "status" });
   #left = 0;
 

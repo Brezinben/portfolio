@@ -384,7 +384,7 @@ class Player {
 export interface Report {
   finished: boolean;
   hours: number;
-  // La plus longue attente sans recherche, épreuve, île ni réentraînement, en minutes.
+  // La plus longue attente sans usine, recherche, épreuve, île ni réentraînement, en minutes.
   longestWait: number;
   retrains: number;
 }

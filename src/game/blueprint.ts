@@ -1,5 +1,4 @@
-// Une pièce de l'usine, réduite à ce qui permet de la poser de nouveau. La sauvegarde et la
-// reconstruction après un réentraînement s'en servent.
+// Une pièce de l'usine, réduite à ce qui permet de la poser de nouveau.
 
 import type { FilterKeep, Piece, Turn } from "./pieces.ts";
 import type { PricedKind } from "./data.ts";

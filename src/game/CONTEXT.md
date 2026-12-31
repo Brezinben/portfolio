@@ -113,7 +113,8 @@ Le cran d'amélioration d'un maillon de la chaîne. Il augmente la valeur de tou
 lui.
 
 **Recherche** (`research`) :
-Un nœud du premier arbre. Il se paie en tokens et disparaît au réentraînement.
+Un nœud du premier arbre. Il se paie en tokens et disparaît au réentraînement, sauf les
+rangs qu'une amélioration garde.
 
 **Poids** (`weight`) :
 La monnaie qui survit au réentraînement.
@@ -127,7 +128,7 @@ Rendre l'usine, les tokens et les recherches contre des poids.
 _Avoid_: prestige, recommencer, replier.
 
 **Fantôme** (`ghost`) :
-L'image d'une pièce qui n'est pas posée. Verte ou rouge, elle répond au geste du joueur. Bleue, elle
+L'image d'une pièce qui n'est pas posée. Verte ou rouge, elle répond à l'action du joueur. Bleue, elle
 montre l'ancienne usine, qui se rebâtit pièce par pièce après un réentraînement.
 _Avoid_: aperçu, brouillon.
 

@@ -152,7 +152,7 @@ export const advanceTrial = (trial: Trial, seconds: number): void => {
   trial.running = readTrial(trial).received.length < trial.expected.length;
 };
 
-// Le chantier d'une épreuve : les mêmes gestes que sur l'île, avec une réserve sans fond.
+// Le chantier d'une épreuve : les mêmes actions que sur l'île, avec une réserve sans fond.
 export const worksiteOf = ({ board, id }: Trial): Worksite => {
   const game = newGame();
 

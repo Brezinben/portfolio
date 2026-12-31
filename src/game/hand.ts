@@ -1,15 +1,8 @@
 // La main du joueur : ce qu'elle tient, ce qu'elle vise, et ce que « valider » fait alors.
 //
-// La souris, le doigt et le clavier passent tous par ces fonctions : aucun geste n'a sa règle à lui.
+// La souris, le doigt et le clavier passent tous par ces fonctions : aucune action n'a sa règle à elle.
 
-import {
-  type ItemKind,
-  MACHINES,
-  type MachineKind,
-  PIECES,
-  type PieceKind,
-  type BuildKind,
-} from "./data.ts";
+import { type ItemKind, MACHINES, PIECES, type PieceKind, type BuildKind } from "./data.ts";
 import { canPlace, countOf, pieceAt, putBack, remove } from "./engine.ts";
 import {
   type Cell,
@@ -17,6 +10,7 @@ import {
   type Turn,
   createPiece,
   isFixed,
+  isMachineKind,
   portsOf,
   turned,
 } from "./pieces.ts";
@@ -71,10 +65,7 @@ export const newHand = (): Hand => {
   return { aim: undefined, carried: undefined, pulled: undefined, tool: undefined, turn: 1 };
 };
 
-const isBelt = (kind: PieceKind): boolean => {
-    return kind === "belt" || kind === "bridge";
-  },
-  cellOf = ({ x, y }: Cell): Cell => {
+const cellOf = ({ x, y }: Cell): Cell => {
     return { x: Math.floor(x), y: Math.floor(y) };
   },
   // Une grande pièce se centre sous le point visé.
@@ -265,11 +256,8 @@ export const confirm = (site: Worksite, hand: Hand): Outcome => {
   return hand.tool === "erase" ? erase(site, hand) : placeTool(site, hand, hand.tool);
 };
 
-const isMachineKind = (kind: PieceKind): kind is MachineKind => {
-    return Object.hasOwn(MACHINES, kind);
-  },
-  // Une pièce de flux et le Modèle prennent tout.
-  takes = (kind: PieceKind, item: ItemKind | undefined): boolean => {
+// Une pièce de flux et le Modèle prennent tout.
+const takes = (kind: PieceKind, item: ItemKind | undefined): boolean => {
     return (
       item === undefined ||
       !isMachineKind(kind) ||
@@ -372,19 +360,16 @@ export const previewOf = (site: Worksite, hand: Hand): Preview => {
   return kind && kind !== "erase" ? piecePreview(site, hand, kind) : idlePreview(site, hand);
 };
 
-// Une case libre, juste devant la sortie d'une machine : le tapis se tire de là.
+// Une case libre, juste devant la sortie d'une pièce : le tapis se tire de là.
 export const isOutlet = (site: Worksite, from: Cell): boolean => {
   const { x, y } = cellOf(from);
 
   return (
     !pieceAt(site.board, x, y) &&
     [...site.board.pieces.values()].some((piece) => {
-      return (
-        !isBelt(piece.kind) &&
-        portsOf(piece).outputs.some((port) => {
-          return port.x === x && port.y === y;
-        })
-      );
+      return portsOf(piece).outputs.some((port) => {
+        return port.x === x && port.y === y;
+      });
     })
   );
 };

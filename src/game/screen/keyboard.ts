@@ -1,4 +1,4 @@
-// Le clavier : un curseur de case, et les mêmes gestes que la souris.
+// Le clavier : un curseur de case, et les mêmes actions que la souris.
 
 import type { Cell, Piece } from "../pieces.ts";
 import type { Play } from "./play.ts";

@@ -16,7 +16,7 @@ import type { Gesture, Model, Models, Part } from "./models.ts";
 const FIRST_CAPACITY = 32;
 
 export interface Pose {
-  // La hauteur, puis les deux échelles : « wide » au sol, « tall » vers le haut.
+  // « height » est l'altitude ; « wide » étire au sol, « tall » vers le haut.
   height?: number;
   // En radians.
   heading?: number;

@@ -1,4 +1,4 @@
-// Les quatre sortes de boutons du jeu. Aucun écran n'en invente une cinquième.
+// Les boutons partagés du jeu. L'arbre dessine les siens : ses nœuds.
 
 import { caption, el, write } from "./elements.ts";
 import { short } from "../economy.ts";
@@ -6,7 +6,7 @@ import { short } from "../economy.ts";
 export interface Action {
   label: string;
   press: () => void;
-  // « danger » détruit quelque chose : rien d'autre n'est corail.
+  // « danger » détruit quelque chose.
   tone?: "danger" | "main" | "plain";
 }
 

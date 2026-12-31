@@ -1,6 +1,6 @@
-// La souris et le doigt, traduits en gestes du jeu.
+// La souris et le doigt, traduits en actions du jeu.
 
-import { type Cell, type Piece, isFixed } from "../pieces.ts";
+import { type Cell, type Piece, isFixed, isRoad } from "../pieces.ts";
 import type { Play } from "./play.ts";
 import { isOutlet } from "../hand.ts";
 
@@ -22,9 +22,6 @@ export interface GestureHooks {
 
 const pointOf = ({ clientX, clientY }: MouseEvent): Cell => {
     return { x: clientX, y: clientY };
-  },
-  isRoad = ({ kind }: Piece): boolean => {
-    return kind === "belt" || kind === "bridge";
   },
   distance = (one: Cell, other: Cell): number => {
     return Math.hypot(one.x - other.x, one.y - other.y);
