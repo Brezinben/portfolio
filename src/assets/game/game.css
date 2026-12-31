@@ -29,10 +29,6 @@
   animation: appear 0.6s ease-out;
 }
 
-:host([data-calm]) {
-  animation: none;
-}
-
 @keyframes appear {
   from {
     opacity: 0;

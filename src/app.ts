@@ -19,6 +19,7 @@ import {
   seenCount,
   wonCount,
 } from "./interpret.ts";
+import type { Arrival } from "./rift/open.ts";
 import { type AchievementsState, achievementsSlice } from "./terminal/achievements/slice.ts";
 import { type AskState, askSlice } from "./terminal/ask/slice.ts";
 import {
@@ -152,6 +153,11 @@ const GAME_HASH = "#jeu",
       medium: "assets/game/models-medium.glb",
     },
     styles: "assets/game/game.css",
+  },
+  enterGameHash = () => {
+    if (globalThis.location.hash !== GAME_HASH) {
+      globalThis.history.pushState({}, "", GAME_HASH);
+    }
   },
   hasWebGl2 = () => {
     return document.createElement("canvas").getContext("webgl2") !== null;
@@ -465,6 +471,10 @@ document.addEventListener("alpine:init", () => {
         return names.includes(this.tech) ? this.tech : (names[0] ?? "");
       },
 
+      get isCalm(): boolean {
+        return this.reduced || !this.anim;
+      },
+
       get modalOpen(): boolean {
         return this.optsOpen || this.achievementsOpen || this.globalOpen || this.gameOpen;
       },
@@ -672,7 +682,7 @@ document.addEventListener("alpine:init", () => {
       },
 
       // Le jeu ne part pas au premier chargement : son code et ses modèles pèsent plus que la page.
-      async gameBoot() {
+      async gameBoot(way: "fade" | "rift") {
         if (this.gameOpen) {
           return;
         }
@@ -683,15 +693,15 @@ document.addEventListener("alpine:init", () => {
           return;
         }
 
+        const host = document.createElement("div"),
+          isTravelling = way === "rift" && !this.isCalm;
+
         this.gameOpen = true;
 
-        if (globalThis.location.hash !== GAME_HASH) {
-          globalThis.history.pushState({}, "", GAME_HASH);
-        }
+        enterGameHash();
 
-        const host = document.createElement("div"),
-          theme: string = document.documentElement.dataset.theme ?? "dark";
-
+        // Le jeu se prépare sous la page : la faille le montre à l'arrivée.
+        host.style.visibility = isTravelling ? "hidden" : "";
         document.body.append(host);
 
         this.gameClose = () => {
@@ -699,15 +709,11 @@ document.addEventListener("alpine:init", () => {
         };
 
         try {
-          const { openGame } = await import("./game/screen/open.ts"),
-            game = await openGame(host, {
-              assets: GAME_ASSETS,
-              calm: this.reduced || !this.anim,
-              leave: () => {
-                this.gameLeave();
-              },
-              theme,
-            });
+          const opening = this.gameLoad(host),
+            [game] = await Promise.all([
+              opening,
+              isTravelling ? this.gameTravel(host, opening) : undefined,
+            ]);
 
           // Le visiteur a pu repartir pendant le téléchargement.
           if (host.isConnected) {
@@ -715,6 +721,7 @@ document.addEventListener("alpine:init", () => {
               game.close();
               host.remove();
             };
+            game.start();
           } else {
             game.close();
           }
@@ -723,6 +730,52 @@ document.addEventListener("alpine:init", () => {
             this.gameLeave();
             this.gameRefuse("Le jeu ne répond pas. Vérifie ta connexion, puis recommence.");
           }
+        }
+      },
+
+      async gameLoad(host: HTMLElement) {
+        const theme: string = document.documentElement.dataset.theme ?? "dark",
+          { openGame } = await import("./game/screen/open.ts");
+
+        return await openGame(host, {
+          assets: GAME_ASSETS,
+          calm: this.isCalm,
+          leave: () => {
+            this.gameLeave();
+          },
+          theme,
+        });
+      },
+
+      // La faille est un plaisir : si elle ne s'ouvre pas, le jeu s'ouvre sans elle.
+      async gameTravel(host: HTMLElement, arrival: Promise<Arrival>) {
+        const veil = document.createElement("div"),
+          { cli } = this.$refs;
+
+        try {
+          const { openRift } = await import("./rift/open.ts");
+
+          if (!host.isConnected || !cli) {
+            return;
+          }
+
+          document.body.append(veil);
+
+          const rift = openRift(veil, {
+            arrival,
+            leave: () => {
+              this.gameLeave();
+            },
+            origin: cli,
+          });
+
+          this.gameClose = () => {
+            rift.close();
+            host.remove();
+          };
+          await rift.done;
+        } catch {
+          veil.remove();
         }
       },
 
@@ -992,7 +1045,7 @@ document.addEventListener("alpine:init", () => {
         this.goSection(known ? id : "whoami", { push: false });
 
         if (globalThis.location.hash === GAME_HASH) {
-          void this.gameBoot();
+          void this.gameBoot("fade");
         }
       },
 
@@ -1424,7 +1477,7 @@ document.addEventListener("alpine:init", () => {
             Object.assign(this, effect.patch);
           },
           surprise: () => {
-            void this.gameBoot();
+            void this.gameBoot("rift");
           },
           theme: (effect) => {
             this.setTheme(effect.name, "commande");

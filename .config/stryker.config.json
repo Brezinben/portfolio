@@ -16,6 +16,7 @@
     "src/game/screen/scene/rhythm.ts",
     "src/game/session.ts",
     "src/game/trials.ts",
+    "src/rift/trip.ts",
     "src/interpret/**/*.ts",
     "src/terminal/achievements/store.ts",
     "src/terminal/format.ts",

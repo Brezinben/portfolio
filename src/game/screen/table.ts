@@ -93,6 +93,7 @@ export class Table {
   }
 
   start(): void {
+    this.#last = performance.now();
     this.#welcomeBack(this.#needs.away);
     this.#tick();
   }

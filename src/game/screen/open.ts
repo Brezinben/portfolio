@@ -25,7 +25,12 @@ export interface GameNeeds {
 }
 
 export interface OpenedGame {
+  canvas: HTMLCanvasElement;
   close: () => void;
+  // Vrai : le visiteur retrouve une partie gardée.
+  known: boolean;
+  // Montre le jeu et lance son horloge. Un second appel ne change rien.
+  start: () => void;
 }
 
 const get = async (url: string): Promise<Response> => {
@@ -96,7 +101,6 @@ export const openGame = async (host: HTMLElement, needs: GameNeeds): Promise<Ope
       voice.flights,
     );
 
-  host.toggleAttribute("data-calm", needs.calm);
   await loadStyles(root, assets.styles);
   root.append(frame, waiting);
 
@@ -125,8 +129,22 @@ export const openGame = async (host: HTMLElement, needs: GameNeeds): Promise<Ope
   }
 
   waiting.remove();
-  canvas.focus({ preventScroll: true });
-  table.start();
 
-  return table;
+  let isStarted = false;
+
+  return {
+    canvas,
+    close: () => {
+      table.close();
+    },
+    known: saved !== undefined,
+    start: () => {
+      if (!isStarted) {
+        isStarted = true;
+        host.style.removeProperty("visibility");
+        canvas.focus({ preventScroll: true });
+        table.start();
+      }
+    },
+  };
 };
